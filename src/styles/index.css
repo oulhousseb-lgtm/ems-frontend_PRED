@@ -1,0 +1,167 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --primary: #1a365d;
+    --primary-light: #2c5282;
+    --primary-dark: #0f2440;
+    --gold: #c9a227;
+    --gold-light: #ecc94b;
+    --gold-dark: #96761a;
+  }
+
+  * {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply font-sans antialiased;
+    background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+    min-height: 100vh;
+  }
+
+  [dir="rtl"] body {
+    font-family: 'Tajawal', 'Poppins', sans-serif;
+  }
+}
+
+@layer components {
+  /* Glass Effect */
+  .glass {
+    @apply bg-white/85 backdrop-blur-xl border border-white/20;
+  }
+
+  .glass-dark {
+    @apply bg-primary/95 backdrop-blur-xl;
+  }
+
+  /* Cards */
+  .card {
+    @apply bg-white rounded-2xl shadow-lg transition-all duration-300 
+           border border-black/5 hover:-translate-y-1 
+           hover:shadow-xl hover:border-gold-light;
+  }
+
+  .card-gradient {
+    @apply bg-gradient-to-br from-primary to-primary-light text-white;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply px-6 py-3 rounded-full font-semibold transition-all duration-300 
+           cursor-pointer text-base disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply bg-gradient-to-r from-primary to-primary-light text-white 
+           shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 
+           hover:-translate-y-0.5;
+  }
+
+  .btn-gold {
+    @apply bg-gradient-to-r from-gold to-gold-light text-primary-dark 
+           shadow-lg shadow-gold/30 hover:shadow-xl hover:shadow-gold/40 
+           hover:-translate-y-0.5;
+  }
+
+  .btn-outline {
+    @apply bg-transparent border-2 border-primary text-primary 
+           hover:bg-primary hover:text-white;
+  }
+
+  .btn-outline-gold {
+    @apply bg-transparent border-2 border-gold text-gold 
+           hover:bg-gold hover:text-primary-dark;
+  }
+
+  /* Inputs */
+  .input-field {
+    @apply w-full px-5 py-3 border-2 border-gray-200 rounded-xl 
+           text-base transition-all duration-300 bg-white
+           focus:outline-none focus:border-gold focus:ring-4 focus:ring-gold/10;
+  }
+
+  [dir="rtl"] .input-field {
+    @apply text-right;
+  }
+
+  /* Background Gradients */
+  .bg-gradient-primary {
+    @apply bg-gradient-to-r from-primary via-primary-light to-primary 
+           bg-200% animate-gradient;
+  }
+
+  .bg-gradient-gold {
+    @apply bg-gradient-to-r from-gold via-gold-light to-gold 
+           bg-200% animate-gradient;
+  }
+
+  /* Hero Section */
+  .hero-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* Loading Spinner */
+  .spinner {
+    @apply w-10 h-10 border-4 border-gray-200 rounded-full;
+    border-top-color: var(--gold);
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Badges */
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium;
+  }
+
+  .badge-success {
+    @apply bg-green-100 text-green-800;
+  }
+
+  .badge-warning {
+    @apply bg-yellow-100 text-yellow-800;
+  }
+
+  .badge-danger {
+    @apply bg-red-100 text-red-800;
+  }
+
+  .badge-info {
+    @apply bg-blue-100 text-blue-800;
+  }
+
+  .badge-gold {
+    @apply bg-gold/20 text-gold-dark;
+  }
+}
+
+@layer utilities {
+  /* RTL Support */
+  [dir="rtl"] .rtl-flip {
+    @apply rotate-180;
+  }
+
+  [dir="rtl"] .space-x-2 > * + * {
+    margin-right: 0.5rem;
+    margin-left: 0;
+  }
+
+  [dir="rtl"] .space-x-4 > * + * {
+    margin-right: 1rem;
+    margin-left: 0;
+  }
+
+  /* Animation delays */
+  .animation-delay-100 { animation-delay: 100ms; }
+  .animation-delay-200 { animation-delay: 200ms; }
+  .animation-delay-300 { animation-delay: 300ms; }
+  .animation-delay-400 { animation-delay: 400ms; }
+  .animation-delay-500 { animation-delay: 500ms; }
+}
