@@ -1,20 +1,12 @@
 // ============================================================
 // FICHIER : src/services/api.js
-// AJOUT UNIQUEMENT : createDossier dans recoursAPI
+// CORRIGÉ : Suppression du notificationsAPI en double
 // ============================================================
 
 import axios from 'axios';
 
-// ============================================================
-// CONSTANTES DE CONFIGURATION
-// ============================================================
-
 const API_URL = '/api';
 const REQUEST_TIMEOUT = 30000;
-
-// ============================================================
-// INSTANCE AXIOS PRINCIPALE
-// ============================================================
 
 const api = axios.create({
   baseURL: API_URL,
@@ -24,10 +16,6 @@ const api = axios.create({
     'Accept': 'application/json',
   },
 });
-
-// ============================================================
-// INTERCEPTEUR REQUETE - Ajout du token JWT
-// ============================================================
 
 api.interceptors.request.use(
   (config) => {
@@ -40,13 +28,8 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ============================================================
-// INTERCEPTEUR REPONSE - Gestion 401 et extraction données
-// ============================================================
-
 api.interceptors.response.use(
   (response) => {
-    // Normaliser la réponse pour NewRecours.jsx
     if (response.data && response.data.data !== undefined) {
       response.data = response.data.data;
     }
@@ -64,10 +47,6 @@ api.interceptors.response.use(
   }
 );
 
-// ============================================================
-// API D'AUTHENTIFICATION
-// ============================================================
-
 export const authAPI = {
   login: (data) => api.post('/auth/login', data),
   register: (data) => api.post('/auth/register', data),
@@ -80,13 +59,7 @@ export const authAPI = {
   checkCin: (cin) => api.get(`/auth/check-cin?cin=${cin}`),
 };
 
-// ============================================================
-// API DES RECOURS (JUSTICIABLE & AVOCAT)
-// Compatible avec RecoursController.java (Spring Boot)
-// ============================================================
-
 export const recoursAPI = {
-  // Créer un recours complet (POST /api/recours)
   create: (data) => {
     const payload = {
       typeRecoursId: data.typeRecoursId,
@@ -98,127 +71,79 @@ export const recoursAPI = {
       moyensRecoursAr: data.moyensRecoursAr || '',
       chambre: data.chambre || null,
       appelants: (data.appelants || []).map(a => ({
-        cin: a.cin || null,
-        nomFr: a.nomFr,
-        prenomFr: a.prenomFr,
-        nomAr: a.nomAr || '',
-        prenomAr: a.prenomAr || '',
-        genre: a.genre || 'HOMME',
-        dateNaissance: a.dateNaissance || null,
-        lieuNaissanceFr: a.lieuNaissanceFr || null,
-        lieuNaissanceAr: a.lieuNaissanceAr || null,
+        cin: a.cin || null, nomFr: a.nomFr, prenomFr: a.prenomFr, nomAr: a.nomAr || '', prenomAr: a.prenomAr || '',
+        genre: a.genre || 'HOMME', dateNaissance: a.dateNaissance || null,
+        lieuNaissanceFr: a.lieuNaissanceFr || null, lieuNaissanceAr: a.lieuNaissanceAr || null,
         situationFamiliale: a.situationFamiliale || 'CELIBATAIRE',
-        professionFr: a.professionFr || null,
-        professionAr: a.professionAr || null,
-        adresseFr: a.adresseFr || null,
-        adresseAr: a.adresseAr || null,
-        estMajeur: a.estMajeur !== false,
-        qualiteFr: a.qualiteFr || 'Appelant principal',
-        qualiteAr: a.qualiteAr || 'مستأنف رئيسي'
+        professionFr: a.professionFr || null, professionAr: a.professionAr || null,
+        adresseFr: a.adresseFr || null, adresseAr: a.adresseAr || null,
+        estMajeur: a.estMajeur !== false, qualiteFr: a.qualiteFr || 'Appelant principal', qualiteAr: a.qualiteAr || 'مستأنف رئيسي',
+        tuteurNomFr: a.tuteurNomFr || null, tuteurPrenomFr: a.tuteurPrenomFr || null,
+        tuteurNomAr: a.tuteurNomAr || null, tuteurPrenomAr: a.tuteurPrenomAr || null, tuteurCin: a.tuteurCin || null
       })),
       accuses: (data.accuses || []).map(a => ({
-        cin: a.cin || null,
-        nomFr: a.nomFr,
-        prenomFr: a.prenomFr,
-        nomAr: a.nomAr || '',
-        prenomAr: a.prenomAr || '',
-        genre: a.genre || 'HOMME',
-        dateNaissance: a.dateNaissance || null,
-        lieuNaissanceFr: a.lieuNaissanceFr || null,
-        lieuNaissanceAr: a.lieuNaissanceAr || null,
+        cin: a.cin || null, nomFr: a.nomFr, prenomFr: a.prenomFr, nomAr: a.nomAr || '', prenomAr: a.prenomAr || '',
+        genre: a.genre || 'HOMME', dateNaissance: a.dateNaissance || null,
+        lieuNaissanceFr: a.lieuNaissanceFr || null, lieuNaissanceAr: a.lieuNaissanceAr || null,
         situationFamiliale: a.situationFamiliale || 'CELIBATAIRE',
-        professionFr: a.professionFr || null,
-        professionAr: a.professionAr || null,
-        adresseFr: a.adresseFr || null,
-        adresseAr: a.adresseAr || null,
-        estMajeur: a.estMajeur !== false,
-        situationPenale: a.situationPenale || 'LIBRE',
-        lieuDetention: a.lieuDetention || null,
-        qualificationFr: a.qualificationFr || null,
-        qualificationAr: a.qualificationAr || null
+        professionFr: a.professionFr || null, professionAr: a.professionAr || null,
+        adresseFr: a.adresseFr || null, adresseAr: a.adresseAr || null,
+        estMajeur: a.estMajeur !== false, situationPenale: a.situationPenale || 'LIBRE',
+        lieuDetention: a.lieuDetention || null, qualificationFr: a.qualificationFr || null, qualificationAr: a.qualificationAr || null,
+        tuteurNomFr: a.tuteurNomFr || null, tuteurPrenomFr: a.tuteurPrenomFr || null,
+        tuteurNomAr: a.tuteurNomAr || null, tuteurPrenomAr: a.tuteurPrenomAr || null, tuteurCin: a.tuteurCin || null
       })),
       temoins: (data.temoins || []).map(t => ({
-        cin: t.cin || null,
-        nomFr: t.nomFr,
-        prenomFr: t.prenomFr,
-        nomAr: t.nomAr || '',
-        prenomAr: t.prenomAr || '',
-        professionFr: t.professionFr || null,
-        professionAr: t.professionAr || null,
-        adresseFr: t.adresseFr || null,
-        adresseAr: t.adresseAr || null,
-        telephone: t.telephone || null,
-        temoignageFr: t.temoignageFr || null,
-        temoignageAr: t.temoignageAr || null
+        cin: t.cin || null, nomFr: t.nomFr, prenomFr: t.prenomFr, nomAr: t.nomAr || '', prenomAr: t.prenomAr || '',
+        lieuNaissanceFr: t.lieuNaissanceFr || null, lieuNaissanceAr: t.lieuNaissanceAr || null,
+        professionFr: t.professionFr || null, professionAr: t.professionAr || null,
+        adresseFr: t.adresseFr || null, adresseAr: t.adresseAr || null,
+        telephone: t.telephone || null, temoignageFr: t.temoignageFr || null, temoignageAr: t.temoignageAr || null
+      })),
+      victimes: (data.victimes || []).map(v => ({
+        cin: v.cin || null, nomFr: v.nomFr, prenomFr: v.prenomFr, nomAr: v.nomAr || '', prenomAr: v.prenomAr || '',
+        genre: v.genre || 'HOMME', dateNaissance: v.dateNaissance || null,
+        lieuNaissanceFr: v.lieuNaissanceFr || null, lieuNaissanceAr: v.lieuNaissanceAr || null,
+        situationFamiliale: v.situationFamiliale || 'CELIBATAIRE',
+        professionFr: v.professionFr || null, professionAr: v.professionAr || null,
+        adresseFr: v.adresseFr || null, adresseAr: v.adresseAr || null,
+        estMajeur: v.estMajeur !== false, naturePrejudice: v.naturePrejudice || null,
+        descriptionPrejudiceFr: v.descriptionPrejudiceFr || null, descriptionPrejudiceAr: v.descriptionPrejudiceAr || null,
+        tuteurNomFr: v.tuteurNomFr || null, tuteurPrenomFr: v.tuteurPrenomFr || null,
+        tuteurNomAr: v.tuteurNomAr || null, tuteurPrenomAr: v.tuteurPrenomAr || null, tuteurCin: v.tuteurCin || null
       }))
     };
     return api.post('/recours', payload);
   },
-
-  // ============================================================
-  // NOUVEAU : Créer un dossier contenant plusieurs affaires
-  // POST /api/dossiers
-  // ============================================================
   createDossier: (titreFr, titreAr, affaires) => {
     const payload = {
-      titreFr: titreFr || 'Dossier multi-affaires',
-      titreAr: titreAr || 'ملف متعدد القضايا',
+      titreFr: titreFr || 'Dossier multi-affaires', titreAr: titreAr || 'ملف متعدد القضايا',
       affaires: affaires.map(affaire => ({
-        typeRecoursId: affaire.typeRecoursId,
-        numeroSequentiel: affaire.numeroSequentiel,
-        codeRecours: affaire.codeRecours,
-        anneeDecision: affaire.anneeDecision,
+        typeRecoursId: affaire.typeRecoursId, numeroSequentiel: affaire.numeroSequentiel,
+        codeRecours: affaire.codeRecours, anneeDecision: affaire.anneeDecision,
         dateDecisionAttaque: affaire.dateDecisionAttaque,
-        juridictionSourceFr: affaire.juridictionSourceFr || '',
-        juridictionSourceAr: affaire.juridictionSourceAr || '',
-        moyensRecoursFr: affaire.moyensRecoursFr,
-        moyensRecoursAr: affaire.moyensRecoursAr || '',
+        juridictionSourceFr: affaire.juridictionSourceFr || '', juridictionSourceAr: affaire.juridictionSourceAr || '',
+        moyensRecoursFr: affaire.moyensRecoursFr, moyensRecoursAr: affaire.moyensRecoursAr || '',
         chambre: affaire.chambre || null,
         appelants: (affaire.appelants || []).map(({ id, ...app }) => app),
         accuses: (affaire.accuses || []).map(({ id, ...acc }) => acc),
-        temoins: (affaire.temoins || []).map(({ id, ...tem }) => tem)
+        temoins: (affaire.temoins || []).map(({ id, ...tem }) => tem),
+        victimes: (affaire.victimes || []).map(({ id, ...vic }) => vic)
       }))
     };
     return api.post('/dossiers', payload);
   },
-
-  // Récupérer tous les recours de l'utilisateur
   getAll: () => api.get('/recours'),
-
-  // Récupérer un recours par ID
   getById: (id) => api.get(`/recours/${id}`),
-
-  // Mettre à jour un recours
   update: (id, data) => api.put(`/recours/${id}`, data),
-
-  // Supprimer un recours
   delete: (id) => api.delete(`/recours/${id}`),
-
-  // Upload de pièce jointe
-  uploadPiece: (id, formData) => api.post(`/recours/${id}/pieces`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  }),
-
-  // Récupérer les pièces d'un recours
+  uploadPiece: (id, formData) => api.post(`/recours/${id}/pieces`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   getPieces: (id) => api.get(`/recours/${id}/pieces`),
-
-  // Supprimer une pièce
   deletePiece: (pieceId) => api.delete(`/recours/pieces/${pieceId}`),
-
-  // Récupérer par numéro de recours
   getByNumero: (numero) => api.get(`/recours/numero/${encodeURIComponent(numero)}`),
-
-  // Récupérer par statut
   getByStatut: (statut) => api.get(`/recours/statut/${statut}`),
-
-  // Statistiques utilisateur
   getStatistiques: () => api.get('/recours/statistiques'),
 };
-
-// ============================================================
-// API DES TYPES DE RECOURS
-// Compatible avec TypeRecoursService.java
-// ============================================================
 
 export const typesAPI = {
   getAll: () => api.get('/admin/types-recours/actifs'),
@@ -228,21 +153,16 @@ export const typesAPI = {
   getByCode: (code) => api.get(`/admin/types-recours/code/${code}`),
 };
 
-// ============================================================
-// API DES NOTIFICATIONS
-// ============================================================
-
+// ✅ UN SEUL notificationsAPI
 export const notificationsAPI = {
   getAll: (page = 1, limit = 20) => api.get(`/notifications?page=${page}&limit=${limit}`),
   getUnread: () => api.get('/notifications/unread'),
   getUnreadCount: () => api.get('/notifications/unread/count'),
   markAsRead: (id) => api.put(`/notifications/${id}/read`),
   markAllAsRead: () => api.put('/notifications/read-all'),
+  delete: (id) => api.delete(`/notifications/${id}`),
+  deleteAll: () => api.delete('/notifications/all'),
 };
-
-// ============================================================
-// API D'ADMINISTRATION
-// ============================================================
 
 export const adminAPI = {
   getUsers: (params = {}) => api.get('/admin/users', { params }),
@@ -272,10 +192,6 @@ export const adminAPI = {
   updateConfiguration: (cle, valeur) => api.put(`/admin/configurations/${cle}`, { valeur }),
 };
 
-// ============================================================
-// API DU GREFFIER
-// ============================================================
-
 export const greffierAPI = {
   getAllRecours: (params = {}) => api.get('/recours/all', { params }),
   getRecoursEnAttente: () => api.get('/greffier/recours/en-attente'),
@@ -285,42 +201,33 @@ export const greffierAPI = {
   demanderPieces: (id, data) => api.post(`/greffier/recours/${id}/demande-pieces`, data),
   getDemandesEnAttente: () => api.get('/greffier/demandes/en-attente'),
   getDemandesExpirees: () => api.get('/greffier/demandes/expirees'),
-  marquerDemandeSatisfaite: (id) => api.put(`/greffier/demandes/${id}/satisfaite`),
+  marquerDemandeSatisfaite: (id) => api.put(`/greffier/demandes/${id}/satisfaire`),
   getStatistiques: () => api.get('/greffier/statistiques'),
   getTableauDeBord: () => api.get('/greffier/dashboard'),
   rechercheAvancee: (params) => api.get('/recours/search', { params }),
+  getAllDemandesList: () => api.get('/greffier/demandes/list'),
+  getDemandesEnAttenteSimple: () => api.get('/greffier/demandes/en-attente-simple'),
+  getDemandesExpireesSimple: () => api.get('/greffier/demandes/expirees-simple'),
+  getAllDemandesSafe: () => api.get('/greffier/demandes/all'),
+  countDemandesEnAttente: () => api.get('/greffier/demandes/count-en-attente'),
+   testGetAllDemandes: () => api.get('/greffier/demandes/test-all'),
+  testGetDemandesByRecours: (recoursId) => api.get(`/greffier/demandes/test-by-recours/${recoursId}`),
+  debugDemandes: () => api.get('/greffier/demandes/debug'),
+  deleteDemande: (id) => api.delete(`/greffier/demandes/${id}`),
 };
-
-// ============================================================
-// FONCTIONS UTILITAIRES
-// ============================================================
 
 export const getErrorMessage = (error, locale = 'fr') => {
   const messages = locale === 'ar' ? {
-    network: 'خطأ في الاتصال. يرجى التحقق من شبكة الإنترنت.',
-    timeout: 'انتهت مهلة الاتصال. يرجى المحاولة مرة أخرى.',
-    server: 'خطأ داخلي في الخادم. يرجى المحاولة لاحقاً.',
-    unauthorized: 'انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.',
-    forbidden: 'وصول غير مصرح به. لا تملك الصلاحيات اللازمة.',
-    notFound: 'المورد غير موجود.',
-    conflict: 'هذا المورد موجود مسبقاً.',
-    validation: 'بيانات غير صالحة. يرجى التحقق من الحقول.',
-    default: 'حدث خطأ غير متوقع.',
+    network: 'خطأ في الاتصال', timeout: 'انتهت مهلة الاتصال', server: 'خطأ داخلي في الخادم',
+    unauthorized: 'انتهت الجلسة', forbidden: 'وصول غير مصرح به', notFound: 'المورد غير موجود',
+    conflict: 'هذا المورد موجود مسبقاً', validation: 'بيانات غير صالحة', default: 'حدث خطأ غير متوقع',
   } : {
-    network: 'Erreur de connexion. Veuillez vérifier votre réseau.',
-    timeout: 'Délai de réponse dépassé. Veuillez réessayer.',
-    server: 'Erreur interne du serveur. Veuillez réessayer plus tard.',
-    unauthorized: 'Session expirée. Veuillez vous reconnecter.',
-    forbidden: 'Accès non autorisé.',
-    notFound: 'Ressource non trouvée.',
-    conflict: 'Cette ressource existe déjà.',
-    validation: 'Données invalides.',
-    default: 'Une erreur inattendue est survenue.',
+    network: 'Erreur de connexion', timeout: 'Délai dépassé', server: 'Erreur interne',
+    unauthorized: 'Session expirée', forbidden: 'Accès non autorisé', notFound: 'Ressource non trouvée',
+    conflict: 'Cette ressource existe déjà', validation: 'Données invalides', default: 'Erreur inattendue',
   };
-
   if (error.code === 'ERR_NETWORK') return messages.network;
   if (error.code === 'ECONNABORTED') return messages.timeout;
-  
   const status = error.response?.status;
   switch (status) {
     case 401: return messages.unauthorized;
@@ -332,9 +239,5 @@ export const getErrorMessage = (error, locale = 'fr') => {
     default: return error.response?.data?.message || error.response?.data?.error || messages.default;
   }
 };
-
-// ============================================================
-// EXPORT PAR DEFAUT
-// ============================================================
 
 export default api;

@@ -17,6 +17,7 @@ import RecoursList from './components/Justiciable/RecoursList';
 import NewRecours from './components/Justiciable/NewRecours';
 import RecoursDetail from './components/Justiciable/RecoursDetail';
 import Profile from './components/Justiciable/Profile';
+import Notifications from './components/Justiciable/Notifications';
 
 // Pages Admin
 import AdminDashboard from './components/Admin/AdminDashboard';
@@ -32,6 +33,7 @@ import AllRecours from './components/Greffier/AllRecours';
 import GreffierRecoursDetail from './components/Greffier/GreffierRecoursDetail';
 import DemandesPieces from './components/Greffier/DemandesPieces';
 import Statistiques from './components/Greffier/Statistiques';
+
 
 // Protection des routes
 import PrivateRoute from './components/Common/PrivateRoute';
@@ -117,6 +119,14 @@ const router = createBrowserRouter([
       </PrivateRoute>
     ),
   },
+  {
+  path: '/notifications',
+  element: (
+    <PrivateRoute requiredRole={['JUSTICIABLE', 'AVOCAT']}>
+      <Notifications />
+    </PrivateRoute>
+  ),
+},
 
   // ============================================================
   // ROUTES GREFFIER (كاتب الضبط - استلام ودراسة الملف)
@@ -161,6 +171,8 @@ const router = createBrowserRouter([
       </PrivateRoute>
     ),
   },
+
+
 
   // ============================================================
   // ROUTES ADMIN (إدارة ومراقبة النظام)

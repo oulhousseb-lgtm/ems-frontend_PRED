@@ -1,14 +1,16 @@
 // ============================================================
 // FICHIER : src/components/Greffier/AllRecours.jsx
-// DESCRIPTION : Liste complète des recours avec changement de statut
+// MODIFIÉ : إزالة أزرار الإجراءات - فقط زر المعاينة
 // ============================================================
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import armoiriesImg from '../../IMAGES/شعارالمملكة المغربية.png';
 import {
-  Scale, FileText, User, LogOut, LayoutDashboard, AlertCircle,
-  Search, Eye, Filter, X, ChevronDown, Calendar, TrendingUp, Edit, Save
+  FileText, User, LogOut, LayoutDashboard, AlertCircle,
+  Search, Eye, X, Calendar, TrendingUp, Edit,
+  Upload, Send, CheckCircle, Hash, FolderOpen, ChevronDown, ChevronRight
 } from 'lucide-react';
 import LanguageSwitcher from '../Common/LanguageSwitcher';
 import { greffierAPI, recoursAPI } from '../../services/api';
@@ -21,176 +23,165 @@ const AllRecours = () => {
   const currentLang = i18n.language === 'ar' ? 'ar' : 'fr';
   const isRTL = currentLang === 'ar';
 
-  const [recours, setRecours] = useState([]);
-  const [filteredRecours, setFilteredRecours] = useState([]);
+  // Dossiers + requêtes sans dossier
+  const [dossiers, setDossiers] = useState([]);
+  const [sansDossier, setSansDossier] = useState([]);
+  const [expandedDossiers, setExpandedDossiers] = useState({});
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [sortOrder, setSortOrder] = useState('desc');
-  const [showFilters, setShowFilters] = useState(false);
-  const [showStatusModal, setShowStatusModal] = useState(false);
-  const [selectedRecours, setSelectedRecours] = useState(null);
-  const [newStatus, setNewStatus] = useState('');
-  const [statusComment, setStatusComment] = useState('');
-  const [updating, setUpdating] = useState(false);
 
-  useEffect(() => { loadRecours(); }, []);
-  useEffect(() => { filterRecours(); }, [recours, searchTerm, statusFilter, sortOrder]);
+  useEffect(() => { loadData(); }, []);
 
-  const loadRecours = async () => {
+  // ============================================================
+  // CHARGEMENT + GROUPEMENT PAR DOSSIER
+  // ============================================================
+  const loadData = async () => {
     try {
-      // Essayer d'abord l'API greffier, puis recoursAPI.getAll comme fallback
       let response;
-      try {
-        response = await greffierAPI.getAllRecours();
-      } catch {
-        response = await recoursAPI.getAll();
-      }
+      try { response = await greffierAPI.getAllRecours(); }
+      catch { response = await recoursAPI.getAll(); }
       
-      console.log('Données reçues:', response.data);
+      let allRequisitions = [];
+      if (Array.isArray(response.data)) allRequisitions = response.data;
+      else if (response.data?.content) allRequisitions = response.data.content;
+
+      // Normaliser
+      const normalized = allRequisitions.map(r => ({
+        id: r.id,
+        numeroRecours: r.numeroRecours || r.numero_recours || `#${r.id}`,
+        typeFr: r.typeRecoursLibelleFr || r.type_recours_libelle_fr || '',
+        typeAr: r.typeRecoursLibelleAr || r.type_recours_libelle_ar || '',
+        typeCode: r.typeRecoursCode || r.code_recours || '',
+        statut: r.statut || 'DEPOSE',
+        dateDepot: r.dateDepot || r.date_depot,
+        dateAudience: r.dateAudience || r.date_audience,
+        deposantNomFr: r.deposantNomFr || r.deposant_nom_fr || '',
+        deposantPrenomFr: r.deposantPrenomFr || r.deposant_prenom_fr || '',
+        dossierId: r.dossierId || r.dossier_id,
+        dossierNumero: r.dossierNumero || r.dossier_numero,
+        dossierTitreFr: r.dossierTitreFr || r.dossier_titre_fr,
+        dossierTitreAr: r.dossierTitreAr || r.dossier_titre_ar,
+      }));
+
+      // Regrouper par dossier
+      const dossiersMap = {};
+      const sansDossierList = [];
       
-      let data = [];
-      if (Array.isArray(response.data)) {
-        data = response.data;
-      } else if (response.data?.content) {
-        data = response.data.content;
-      } else if (response.data && typeof response.data === 'object') {
-        // Parfois l'API retourne un objet avec les recours comme valeurs
-        data = Object.values(response.data).filter(item => item && item.id);
-      }
-      
-      setRecours(data);
+      normalized.forEach(r => {
+        if (r.dossierId) {
+          if (!dossiersMap[r.dossierId]) {
+            dossiersMap[r.dossierId] = {
+              id: r.dossierId,
+              numero: r.dossierNumero || `DOS-${r.dossierId}`,
+              titreFr: r.dossierTitreFr || `Dossier n°${r.dossierId}`,
+              titreAr: r.dossierTitreAr || `ملف رقم ${r.dossierId}`,
+              affaires: []
+            };
+          }
+          dossiersMap[r.dossierId].affaires.push(r);
+        } else {
+          sansDossierList.push(r);
+        }
+      });
+
+      const dossiersList = Object.values(dossiersMap);
+      dossiersList.forEach(d => d.affaires.sort((a, b) => new Date(b.dateDepot || 0) - new Date(a.dateDepot || 0)));
+      dossiersList.sort((a, b) => new Date(b.affaires[0]?.dateDepot || 0) - new Date(a.affaires[0]?.dateDepot || 0));
+
+      setDossiers(dossiersList);
+      setSansDossier(sansDossierList);
+
+      const expanded = {};
+      dossiersList.forEach(d => { expanded[d.id] = true; });
+      setExpandedDossiers(expanded);
     } catch (error) {
-      console.error('Erreur chargement recours:', error);
-      setRecours([]);
+      setDossiers([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const filterRecours = () => {
-    let result = [...recours];
-    
-    if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase();
-      result = result.filter(r =>
-        (r.numeroRecours || r.numero_recours || '').toLowerCase().includes(term) ||
-        (r.deposantNomFr || r.deposant_nom_fr || '').toLowerCase().includes(term) ||
-        (r.deposantPrenomFr || r.deposant_prenom_fr || '').toLowerCase().includes(term) ||
-        (r.juridictionSourceFr || r.juridiction_source_fr || '').toLowerCase().includes(term)
-      );
-    }
-    
-    if (statusFilter) {
-      result = result.filter(r => (r.statut || r.statut) === statusFilter);
-    }
-    
-    result.sort((a, b) => {
-      const dateA = new Date(a.dateDepot || a.date_depot || 0);
-      const dateB = new Date(b.dateDepot || b.date_depot || 0);
-      return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
-    });
-    
-    setFilteredRecours(result);
+  const toggleDossier = (dossierId) => {
+    setExpandedDossiers(prev => ({ ...prev, [dossierId]: !prev[dossierId] }));
   };
-
-  // Helper pour obtenir les valeurs peu importe le format (camelCase ou snake_case)
-  const getField = (obj, camelKey, snakeKey) => obj?.[camelKey] || obj?.[snakeKey] || '—';
 
   const handleLogout = () => { logout(); navigate('/login'); };
 
-  const openStatusModal = (recours) => {
-    setSelectedRecours(recours);
-    setNewStatus(recours.statut);
-    setStatusComment('');
-    setShowStatusModal(true);
-  };
-
-  const handleChangeStatus = async () => {
-    if (!newStatus || !selectedRecours) return;
-    setUpdating(true);
-    try {
-      await greffierAPI.changerStatut(selectedRecours.id, {
-        nouveauStatut: newStatus,
-        commentaireFr: statusComment,
-        commentaireAr: statusComment
-      });
-      setShowStatusModal(false);
-      loadRecours();
-    } catch (error) {
-      console.error('Erreur changement statut:', error);
-    } finally {
-      setUpdating(false);
+  // Filtrer
+  const filterAffaires = (affaires) => {
+    let result = [...affaires];
+    if (searchTerm.trim()) {
+      const term = searchTerm.toLowerCase();
+      result = result.filter(r =>
+        (r.numeroRecours || '').toLowerCase().includes(term) ||
+        (r.deposantNomFr || '').toLowerCase().includes(term) ||
+        (r.typeFr || '').toLowerCase().includes(term)
+      );
     }
+    if (statusFilter) result = result.filter(r => r.statut === statusFilter);
+    return result;
   };
 
-  const getStatutLabel = (statut) => {
+  // ============================================================
+  // TRADUCTIONS
+  // ============================================================
+  const getStatutLabel = (s) => {
     const labels = {
-      BROUILLON: { fr: 'Brouillon', ar: 'مسودة' },
-      DEPOSE: { fr: 'Déposé', ar: 'مودع' },
+      DEPOSE: { fr: 'Envoyée', ar: 'مرسلة' },
       EN_EXAMEN: { fr: 'En examen', ar: 'قيد الدراسة' },
-      EN_ATTENTE_PIECES: { fr: 'Pièces attendues', ar: 'في انتظار وثائق' },
-      RECEVABLE: { fr: 'Recevable', ar: 'مقبول' },
-      AUDIENCE_FIXEE: { fr: 'Audience fixée', ar: 'الجلسة محددة' },
-      EN_DELIBERE: { fr: 'En délibéré', ar: 'قيد المداولة' },
-      JUGE: { fr: 'Jugé', ar: 'تم البت' },
-      REJETE: { fr: 'Rejeté', ar: 'مرفوض' },
+      EN_ATTENTE_PIECES: { fr: 'Pièces requises', ar: 'وثائق مطلوبة' },
+      RECEVABLE: { fr: 'Acceptée', ar: 'مقبولة' },
+      AUDIENCE_FIXEE: { fr: 'Audience', ar: 'الجلسة محددة' },
+      JUGE: { fr: 'Ordonnance', ar: 'أمر صادر' },
+      REJETE: { fr: 'Rejetée', ar: 'مرفوضة' },
     };
-    return labels[statut]?.[currentLang] || statut;
+    return labels[s]?.[currentLang] || s;
   };
 
-  const getStatutBadge = (statut) => {
-    const badges = {
-      BROUILLON: 'bg-gray-100 text-gray-700',
-      DEPOSE: 'bg-blue-100 text-blue-700',
-      EN_EXAMEN: 'bg-indigo-100 text-indigo-700',
-      EN_ATTENTE_PIECES: 'bg-orange-100 text-orange-700',
-      RECEVABLE: 'bg-teal-100 text-teal-700',
-      AUDIENCE_FIXEE: 'bg-purple-100 text-purple-700',
-      EN_DELIBERE: 'bg-pink-100 text-pink-700',
-      JUGE: 'bg-green-100 text-green-700',
-      REJETE: 'bg-red-100 text-red-700',
+  const getStatutBadge = (s) => {
+    const b = {
+      DEPOSE: 'bg-blue-100 text-blue-700', EN_EXAMEN: 'bg-indigo-100 text-indigo-700',
+      EN_ATTENTE_PIECES: 'bg-orange-100 text-orange-700', AUDIENCE_FIXEE: 'bg-purple-100 text-purple-700',
+      JUGE: 'bg-green-100 text-green-700', REJETE: 'bg-red-100 text-red-700',
     };
-    return badges[statut] || 'bg-gray-100 text-gray-700';
+    return b[s] || 'bg-gray-100 text-gray-700';
   };
 
   const statusList = [
     { value: '', labelFr: 'Tous', labelAr: 'الكل' },
-    { value: 'DEPOSE', labelFr: 'Déposé', labelAr: 'مودع' },
+    { value: 'DEPOSE', labelFr: 'Envoyée', labelAr: 'مرسلة' },
     { value: 'EN_EXAMEN', labelFr: 'En examen', labelAr: 'قيد الدراسة' },
-    { value: 'EN_ATTENTE_PIECES', labelFr: 'Pièces attendues', labelAr: 'في انتظار وثائق' },
-    { value: 'RECEVABLE', labelFr: 'Recevable', labelAr: 'مقبول' },
-    { value: 'AUDIENCE_FIXEE', labelFr: 'Audience fixée', labelAr: 'الجلسة محددة' },
-    { value: 'JUGE', labelFr: 'Jugé', labelAr: 'تم البت' },
-    { value: 'REJETE', labelFr: 'Rejeté', labelAr: 'مرفوض' },
+    { value: 'EN_ATTENTE_PIECES', labelFr: 'Pièces requises', labelAr: 'وثائق مطلوبة' },
+    { value: 'AUDIENCE_FIXEE', labelFr: 'Audience', labelAr: 'الجلسة محددة' },
+    { value: 'JUGE', labelFr: 'Ordonnance', labelAr: 'أمر صادر' },
   ];
 
-  const changeableStatuses = [
-    { value: 'DEPOSE', labelFr: 'Déposé', labelAr: 'مودع' },
-    { value: 'EN_EXAMEN', labelFr: 'En examen', labelAr: 'قيد الدراسة' },
-    { value: 'EN_ATTENTE_PIECES', labelFr: 'Pièces attendues', labelAr: 'في انتظار وثائق' },
-    { value: 'RECEVABLE', labelFr: 'Recevable', labelAr: 'مقبول' },
-    { value: 'AUDIENCE_FIXEE', labelFr: 'Audience fixée', labelAr: 'الجلسة محددة' },
-    { value: 'EN_DELIBERE', labelFr: 'En délibéré', labelAr: 'قيد المداولة' },
-    { value: 'JUGE', labelFr: 'Jugé', labelAr: 'تم البت' },
-    { value: 'REJETE', labelFr: 'Rejeté', labelAr: 'مرفوض' },
-  ];
+  const formatDate = (d) => {
+    if (!d) return '';
+    try { return new Date(d).toLocaleDateString('fr-FR'); } catch { return d; }
+  };
 
+  const totalRequetes = dossiers.reduce((s, d) => s + d.affaires.length, 0) + sansDossier.length;
+
+  // ============================================================
+  // RENDU
+  // ============================================================
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
       {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
         <div className="px-6 py-4">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-indigo-700 to-indigo-500 rounded-xl flex items-center justify-center shadow-md">
-                <Scale className="w-6 h-6 text-white" />
-              </div>
+            <div className="flex items-center gap-4">
+              <img src={armoiriesImg} alt="Armoiries du Maroc" className="h-14 w-auto" />
               <div>
-                <span className="text-xl font-bold text-indigo-700">PRED</span>
-                <span className="text-xs text-indigo-500 ml-2 font-medium">
-                  {currentLang === 'ar' ? 'كاتب الضبط' : 'Greffier'}
-                </span>
+                <h1 className="text-lg font-bold text-primary leading-tight">
+                  {currentLang === 'ar' ? 'منصة الطلبات الإلكترونية للنيابة العامة' : 'Plateforme des Réquisitions Électroniques du Parquet'}
+                </h1>
+                <p className="text-sm text-gray-500 leading-tight">
+                  {currentLang === 'ar' ? 'فضاء كاتب الضبط' : 'Espace Greffier'}
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -198,14 +189,11 @@ const AllRecours = () => {
               <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
                 <div className={isRTL ? 'text-right' : 'text-left'}>
                   <p className="text-sm font-medium text-gray-800">
-                    {currentLang === 'ar'
-                      ? `${user?.prenomAr || ''} ${user?.nomAr || ''}`
-                      : `${user?.prenomFr || 'Greffier'} ${user?.nomFr || ''}`
-                    }
+                    {currentLang === 'ar' ? `${user?.prenomAr || user?.prenomFr} ${user?.nomAr || user?.nomFr}` : `${user?.prenomFr} ${user?.nomFr}`}
                   </p>
                   <p className="text-xs text-gray-500">{currentLang === 'ar' ? 'كاتب الضبط' : 'Greffier'}</p>
                 </div>
-                <button onClick={handleLogout} className="p-2 hover:bg-red-50 rounded-lg text-gray-500 hover:text-red-600" title={t('logout')}>
+                <button onClick={handleLogout} className="p-2 hover:bg-red-50 rounded-lg text-gray-500 hover:text-red-600">
                   <LogOut className="w-5 h-5" />
                 </button>
               </div>
@@ -215,14 +203,13 @@ const AllRecours = () => {
       </header>
 
       <div className="flex">
-        {/* Sidebar */}
         <aside className="w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-73px)] p-4">
           <nav className="space-y-1">
             <Link to="/greffier" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg">
               <LayoutDashboard className="w-5 h-5" /><span>{t('dashboard')}</span>
             </Link>
-            <Link to="/greffier/recours" className="flex items-center gap-3 px-4 py-3 bg-indigo-50 text-indigo-700 rounded-lg font-medium">
-              <FileText className="w-5 h-5" /><span>{currentLang === 'ar' ? 'جميع الطعون' : 'Tous les recours'}</span>
+            <Link to="/greffier/recours" className="flex items-center gap-3 px-4 py-3 bg-primary/10 text-primary rounded-lg font-medium">
+              <FileText className="w-5 h-5" /><span>{currentLang === 'ar' ? 'جميع الطلبات' : 'Toutes les requêtes'}</span>
             </Link>
             <Link to="/greffier/demandes" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg">
               <AlertCircle className="w-5 h-5" /><span>{currentLang === 'ar' ? 'طلبات الوثائق' : 'Demandes de pièces'}</span>
@@ -233,115 +220,119 @@ const AllRecours = () => {
           </nav>
         </aside>
 
-        {/* Contenu principal */}
         <main className="flex-1 p-6">
           <div className="max-w-7xl mx-auto">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900 mb-2">
-                  {currentLang === 'ar' ? 'جميع الطعون' : 'Tous les recours'}
-                </h1>
-                <p className="text-gray-600">
-                  {filteredRecours.length} {currentLang === 'ar' ? 'طعن' : 'recours'}
-                </p>
-              </div>
+            <div className="mb-6">
+              <h1 className="text-2xl font-bold text-gray-900">{currentLang === 'ar' ? 'جميع الطلبات' : 'Toutes les requêtes'}</h1>
+              <p className="text-gray-500">{dossiers.length} {currentLang === 'ar' ? 'ملف' : 'dossier(s)'} • {totalRequetes} {currentLang === 'ar' ? 'طلب' : 'requête(s)'}</p>
             </div>
 
-            {/* Barre de recherche */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+            {/* Recherche + Filtres */}
+            <div className="bg-white rounded-xl shadow-sm border p-4 mb-6">
               <div className="flex items-center gap-4">
                 <div className="relative flex-1">
                   <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400`} />
-                  <input
-                    type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                  <input type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
                     placeholder={currentLang === 'ar' ? 'بحث...' : 'Rechercher...'}
-                    className={`w-full ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2.5 border border-gray-300 rounded-lg`} />
+                    className={`w-full ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2.5 border rounded-lg`} />
                 </div>
-                <button onClick={() => setShowFilters(!showFilters)}
-                  className={`px-4 py-2.5 border rounded-lg ${showFilters ? 'bg-indigo-50 border-indigo-500' : 'border-gray-300'}`}>
-                  <Filter className="w-4 h-4" />
-                </button>
-              </div>
-              {showFilters && (
-                <div className="mt-4 pt-4 border-t flex flex-wrap gap-2">
+                <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="px-4 py-2.5 border rounded-lg text-sm">
                   {statusList.map(s => (
-                    <button key={s.value} onClick={() => setStatusFilter(s.value)}
-                      className={`px-3 py-1.5 rounded-full text-sm ${statusFilter === s.value ? 'bg-indigo-600 text-white' : 'bg-gray-100'}`}>
-                      {currentLang === 'ar' ? s.labelAr : s.labelFr}
-                    </button>
+                    <option key={s.value} value={s.value}>{currentLang === 'ar' ? s.labelAr : s.labelFr}</option>
                   ))}
-                </div>
-              )}
+                </select>
+              </div>
             </div>
 
-            {/* Liste */}
+            {/* ✅ DOSSIERS AVEC LEURS REQUÊTES */}
             {loading ? (
-              <div className="bg-white rounded-xl shadow-sm border p-12 text-center">
-                <div className="w-10 h-10 border-4 border-indigo-300 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
-              </div>
-            ) : filteredRecours.length === 0 ? (
+              <div className="p-12 text-center"><div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto"></div></div>
+            ) : dossiers.length === 0 && sansDossier.length === 0 ? (
               <div className="bg-white rounded-xl shadow-sm border p-12 text-center">
                 <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                <p className="text-gray-500">{currentLang === 'ar' ? 'لا توجد طعون' : 'Aucun recours'}</p>
+                <p className="text-gray-500">{currentLang === 'ar' ? 'لا توجد طلبات' : 'Aucune requête'}</p>
               </div>
             ) : (
-              <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-                <div className="divide-y">
-                  {filteredRecours.map(r => (
-                    <div key={r.id} className="px-6 py-4 hover:bg-gray-50 flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">{getField(r, 'numeroRecours', 'numero_recours')}</p>
-                        <p className="text-xs text-gray-500">
-                          {getField(r, 'deposantNomFr', 'deposant_nom_fr')} {getField(r, 'deposantPrenomFr', 'deposant_prenom_fr')}
-                        </p>
+              <div className="space-y-4">
+                {/* Afficher les dossiers */}
+                {dossiers.map(dossier => {
+                  const filteredAffaires = filterAffaires(dossier.affaires);
+                  const isExpanded = expandedDossiers[dossier.id] !== false;
+                  
+                  return (
+                    <div key={dossier.id} className="bg-white rounded-xl shadow-sm border overflow-hidden">
+                      <div className="px-5 py-4 bg-gray-50 border-b flex items-center justify-between cursor-pointer hover:bg-gray-100" onClick={() => toggleDossier(dossier.id)}>
+                        <div className="flex items-center gap-3">
+                          <button className="p-1 hover:bg-gray-200 rounded">
+                            {isExpanded ? <ChevronDown className="w-5 h-5 text-gray-500" /> : <ChevronRight className="w-5 h-5 text-gray-500" />}
+                          </button>
+                          <FolderOpen className="w-5 h-5 text-primary" />
+                          <div>
+                            <h3 className="font-semibold text-sm">{currentLang === 'ar' ? dossier.titreAr : dossier.titreFr}</h3>
+                            <p className="text-xs text-gray-500 font-mono">{dossier.numero} • {dossier.affaires.length} req.</p>
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className={`px-2.5 py-1 text-xs rounded-full ${getStatutBadge(r.statut)}`}>
-                          {getStatutLabel(r.statut)}
-                        </span>
-                        <Link to={`/greffier/recours/${r.id}`} className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg">
-                          <Eye className="w-4 h-4" />
-                        </Link>
-                        <button onClick={() => openStatusModal(r)} className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg">
-                          <Edit className="w-4 h-4" />
-                        </button>
-                      </div>
+                      {isExpanded && (
+                        <div className="divide-y">
+                          {filteredAffaires.map(r => (
+                            <div key={r.id} className="px-5 py-3 hover:bg-gray-50 flex items-center justify-between">
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <Hash className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                                <div className="min-w-0">
+                                  <p className="text-sm font-mono font-medium">{r.numeroRecours}</p>
+                                  <p className="text-xs text-gray-500 truncate">{currentLang === 'ar' ? (r.typeAr || r.typeFr) : r.typeFr}</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 flex-shrink-0">
+                                <span className={`px-2 py-0.5 text-xs rounded-full ${getStatutBadge(r.statut)}`}>{getStatutLabel(r.statut)}</span>
+                                {r.dateAudience && <span className="text-xs text-gray-400"><Calendar className="w-3 h-3 inline mr-1" />{formatDate(r.dateAudience)}</span>}
+                                {/* ✅ فقط زر المعاينة */}
+                                <Link to={`/greffier/recours/${r.id}`} className="p-1.5 text-primary hover:bg-primary/10 rounded-lg" title={currentLang === 'ar' ? 'التفاصيل' : 'Détails'}>
+                                  <Eye className="w-4 h-4" />
+                                </Link>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  ))}
-                </div>
+                  );
+                })}
+                
+                {/* Requêtes sans dossier */}
+                {sansDossier.length > 0 && (
+                  <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div className="px-5 py-3 bg-yellow-50 border-b">
+                      <p className="text-sm font-medium text-yellow-800">{currentLang === 'ar' ? 'طلبات بدون ملف' : 'Requêtes sans dossier'} ({sansDossier.length})</p>
+                    </div>
+                    <div className="divide-y">
+                      {filterAffaires(sansDossier).map(r => (
+                        <div key={r.id} className="px-5 py-3 hover:bg-gray-50 flex items-center justify-between">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <Hash className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-mono font-medium">{r.numeroRecours}</p>
+                              <p className="text-xs text-gray-500 truncate">{currentLang === 'ar' ? (r.typeAr || r.typeFr) : r.typeFr}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <span className={`px-2 py-0.5 text-xs rounded-full ${getStatutBadge(r.statut)}`}>{getStatutLabel(r.statut)}</span>
+                            {/* ✅ فقط زر المعاينة */}
+                            <Link to={`/greffier/recours/${r.id}`} className="p-1.5 text-primary hover:bg-primary/10 rounded-lg" title={currentLang === 'ar' ? 'التفاصيل' : 'Détails'}>
+                              <Eye className="w-4 h-4" />
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
         </main>
       </div>
-
-      {/* Modal changement statut */}
-      {showStatusModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4">
-            <div className="p-6 border-b flex justify-between">
-              <h3 className="text-lg font-semibold">{currentLang === 'ar' ? 'تغيير الحالة' : 'Changer le statut'}</h3>
-              <button onClick={() => setShowStatusModal(false)}><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-6 space-y-4">
-              <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)} className="w-full px-4 py-2.5 border rounded-lg">
-                {changeableStatuses.map(s => (
-                  <option key={s.value} value={s.value}>{currentLang === 'ar' ? s.labelAr : s.labelFr}</option>
-                ))}
-              </select>
-              <textarea value={statusComment} onChange={(e) => setStatusComment(e.target.value)} rows="3"
-                className="w-full px-4 py-2.5 border rounded-lg" placeholder="Commentaire..." />
-            </div>
-            <div className="p-6 border-t flex justify-end gap-3">
-              <button onClick={() => setShowStatusModal(false)} className="px-4 py-2 border rounded-lg">Annuler</button>
-              <button onClick={handleChangeStatus} disabled={updating}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg disabled:opacity-50">
-                {updating ? '...' : 'Mettre à jour'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -186,31 +186,46 @@ const AuditLogs = () => {
   return (
     <div className="min-h-screen bg-slate-50/50">
       {/* HEADER */}
-      <header className="bg-white/80 backdrop-blur-sm border-b border-gray-200/60 sticky top-0 z-40 shadow-sm">
-        <div className="px-8 py-4">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 bg-gradient-to-br from-red-600 to-red-400 rounded-xl flex items-center justify-center shadow-md shadow-red-200">
-                <Shield className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <span className="text-xl font-bold text-gray-800">PRED</span>
-                <span className="text-xs text-gray-400 ml-2 font-medium">{currentLang === 'ar' ? 'لوحة الإدارة' : 'Administration'}</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <LanguageSwitcher />
-              <div className="pl-4 border-l border-gray-200 flex items-center gap-3">
-                <div className={isRTL ? 'text-right' : 'text-left'}>
-                  <p className="text-sm font-medium text-gray-700">{currentLang === 'ar' ? `${user?.prenomAr||''} ${user?.nomAr||''}` : `${user?.prenomFr||''} ${user?.nomFr||''}`}</p>
-                  <p className="text-xs text-red-500 font-medium">{currentLang === 'ar' ? 'مدير النظام' : 'Administrateur'}</p>
-                </div>
-                <button onClick={handleLogout} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-500"><LogOut className="w-4 h-4" /></button>
-              </div>
-            </div>
-          </div>
+     <header className="bg-white/80 backdrop-blur-sm border-b border-gray-200/60 sticky top-0 z-40 shadow-sm">
+  <div className="px-8 py-4">
+    <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <div className="flex items-center gap-4">
+        <img 
+          src={new URL('../../IMAGES/شعارالمملكة المغربية.png', import.meta.url).href}
+          alt="Armoiries du Royaume du Maroc" 
+          className="h-14 w-auto"
+        />
+        <div>
+          <span className="text-xl font-bold text-gray-800">
+            {currentLang === 'ar' ? 'منصة الطلبات الإلكترونية للنيابة العامة' : 'Plateforme des Requisitions'}
+          </span>
+          <span className="text-xs text-gray-400 ml-2 font-medium">
+            {currentLang === 'ar' ? 'لوحة الإدارة' : 'Administration'}
+          </span>
         </div>
-      </header>
+      </div>
+      <div className="flex items-center gap-3">
+        <LanguageSwitcher />
+        <div className="pl-4 border-l border-gray-200 flex items-center gap-3">
+          <div className={isRTL ? 'text-right' : 'text-left'}>
+            <p className="text-sm font-medium text-gray-700">
+              {currentLang === 'ar' 
+                ? `${user?.prenomAr || user?.prenomFr || ''} ${user?.nomAr || user?.nomFr || ''}`
+                : `${user?.prenomFr || ''} ${user?.nomFr || ''}`
+              }
+            </p>
+            <p className="text-xs text-gray-500 font-medium">
+              {currentLang === 'ar' ? 'مدير النظام' : 'Administrateur'}
+            </p>
+          </div>
+          <button onClick={handleLogout} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-500">
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
 
       <div className="flex">
         {/* SIDEBAR */}

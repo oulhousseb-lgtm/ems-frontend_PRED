@@ -213,49 +213,53 @@ const Configuration = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
       {/* HEADER */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
-        <div className="px-6 py-4">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-red-700 to-red-500 rounded-xl flex items-center justify-center shadow-md">
-                <Shield className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <span className="text-xl font-bold text-red-700">PRED</span>
-                <span className="text-xs text-gray-500 ml-2">
-                  {currentLang === 'ar' ? 'لوحة الإدارة' : 'Administration'}
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <LanguageSwitcher />
-              <button 
-                onClick={loadConfiguration}
-                className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-gray-700"
-                title={currentLang === 'ar' ? 'تحديث' : 'Actualiser'}
-              >
-                <RefreshCw className="w-5 h-5" />
-              </button>
-              <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
-                <div className={isRTL ? 'text-right' : 'text-left'}>
-                  <p className="text-sm font-medium text-gray-800">
-                    {currentLang === 'ar' 
-                      ? `${user?.prenomAr || ''} ${user?.nomAr || ''}`
-                      : `${user?.prenomFr || 'Admin'} ${user?.nomFr || ''}`
-                    }
-                  </p>
-                  <p className="text-xs text-red-600 font-medium">
-                    {currentLang === 'ar' ? 'مدير النظام' : 'Administrateur'}
-                  </p>
-                </div>
-                <button onClick={handleLogout} className="p-2 hover:bg-red-50 rounded-lg text-gray-500 hover:text-red-600">
-                  <LogOut className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-          </div>
+<header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
+  <div className="px-6 py-4">
+    <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <div className="flex items-center gap-4">
+        <img 
+          src={new URL('../../IMAGES/شعارالمملكة المغربية.png', import.meta.url).href}
+          alt="Armoiries du Royaume du Maroc" 
+          className="h-14 w-auto"
+        />
+        <div>
+          <h1 className="text-lg font-bold text-primary leading-tight">
+            {currentLang === 'ar' ? 'منصة الطلبات الإلكترونية للنيابة العامة' : 'Plateforme des Requisitions'}
+          </h1>
+          <p className="text-sm text-gray-500 leading-tight">
+            {currentLang === 'ar' ? 'لوحة الإدارة' : 'Administration'}
+          </p>
         </div>
-      </header>
+      </div>
+      <div className="flex items-center gap-4">
+        <LanguageSwitcher />
+        <button 
+          onClick={loadConfiguration}
+          className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-gray-700"
+          title={currentLang === 'ar' ? 'تحديث' : 'Actualiser'}
+        >
+          <RefreshCw className="w-5 h-5" />
+        </button>
+        <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
+          <div className={isRTL ? 'text-right' : 'text-left'}>
+            <p className="text-sm font-medium text-gray-800">
+              {currentLang === 'ar' 
+                ? `${user?.prenomAr || user?.prenomFr || ''} ${user?.nomAr || user?.nomFr || ''}`
+                : `${user?.prenomFr || ''} ${user?.nomFr || ''}`
+              }
+            </p>
+            <p className="text-xs text-gray-500">
+              {currentLang === 'ar' ? 'مدير النظام' : 'Administrateur'}
+            </p>
+          </div>
+          <button onClick={handleLogout} className="p-2 hover:bg-red-50 rounded-lg text-gray-500 hover:text-red-600">
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
 
       {/* LAYOUT */}
       <div className="flex">

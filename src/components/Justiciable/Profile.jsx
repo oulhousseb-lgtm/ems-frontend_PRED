@@ -1,6 +1,6 @@
 // ============================================================
 // FICHIER : src/components/Justiciable/Profile.jsx
-// DESCRIPTION : Profil utilisateur + Changement de mot de passe (API réelle)
+// MODIFICATION : Champs nom et email non modifiables
 // ============================================================
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { 
   Scale, FileText, User, LogOut, LayoutDashboard, Plus,
   Mail, Phone, CreditCard, Calendar, MapPin, Briefcase, Home,
-  Save, Edit, Lock, AlertCircle, CheckCircle
+  Save, Edit, Lock, AlertCircle, CheckCircle, Bell
 } from 'lucide-react';
 import LanguageSwitcher from '../Common/LanguageSwitcher';
 import { authAPI } from '../../services/api';
@@ -193,11 +193,20 @@ const Profile = () => {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
         <div className="px-6 py-4">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary-light rounded-xl flex items-center justify-center shadow-md">
-                <Scale className="w-6 h-6 text-white" />
+            <div className="flex items-center gap-4">
+              <img 
+                src={new URL('../../IMAGES/شعارالمملكة المغربية.png', import.meta.url).href}
+                alt="Armoiries du Maroc" 
+                className="h-14 w-auto"
+              />
+              <div>
+                <h1 className="text-lg font-bold text-primary leading-tight">
+                  {currentLang === 'ar' ? 'منصة الطلبات الإلكترونية للنيابة العامة' : 'Plateforme des Requisitions'}
+                </h1>
+                <p className="text-sm text-gray-500 leading-tight">
+                  {currentLang === 'ar' ? 'إلكترونيات النيابة العامة' : 'Electroniques du Parquet'}
+                </p>
               </div>
-              <span className="text-xl font-bold text-primary">PRED</span>
             </div>
             <div className="flex items-center gap-4">
               <LanguageSwitcher />
@@ -205,13 +214,18 @@ const Profile = () => {
                 <div className={isRTL ? 'text-right' : 'text-left'}>
                   <p className="text-sm font-medium text-gray-800">
                     {currentLang === 'ar' 
-                      ? `${formData.prenomAr} ${formData.nomAr}`
-                      : `${formData.prenomFr} ${formData.nomFr}`
+                      ? `${user?.prenomAr || user?.prenomFr} ${user?.nomAr || user?.nomFr}`
+                      : `${user?.prenomFr} ${user?.nomFr}`
                     }
                   </p>
-                  <p className="text-xs text-gray-500">{roleDisplay()}</p>
+                  <p className="text-xs text-gray-500">
+                    {currentLang === 'ar' 
+                      ? (user?.role === 'AVOCAT' ? 'محامي' : 'متقاضي')
+                      : (user?.role === 'AVOCAT' ? 'Avocat' : 'Justiciable')
+                    }
+                  </p>
                 </div>
-                <button onClick={handleLogout} className="p-2 hover:bg-red-50 rounded-lg text-gray-500 hover:text-red-600" title={t('logout')}>
+                <button onClick={handleLogout} className="p-2 hover:bg-red-50 rounded-lg text-gray-500 hover:text-red-600">
                   <LogOut className="w-5 h-5" />
                 </button>
               </div>
@@ -221,7 +235,7 @@ const Profile = () => {
       </header>
 
       <div className="flex">
-        {/* Sidebar */}
+       {/* Sidebar */}
         <aside className="w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-73px)] p-4">
           <nav className="space-y-1">
             <Link to="/dashboard" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg">
@@ -232,6 +246,10 @@ const Profile = () => {
             </Link>
             <Link to="/recours/new" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg">
               <Plus className="w-5 h-5" /><span>{t('new_recours')}</span>
+            </Link>
+            <Link to="/notifications" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg">
+              <Bell className="w-5 h-5" />
+              <span>{currentLang === 'ar' ? 'الإشعارات' : 'Notifications'}</span>
             </Link>
             <Link to="/profile" className="flex items-center gap-3 px-4 py-3 bg-primary/10 text-primary rounded-lg font-medium">
               <User className="w-5 h-5" /><span>{t('profile')}</span>
@@ -285,21 +303,39 @@ const Profile = () => {
               </h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Identité Français */}
+                {/* Identité Français - NON MODIFIABLE */}
                 <div className="md:col-span-2 bg-blue-50/30 p-4 rounded-lg border border-blue-100">
-                  <h3 className="text-sm font-semibold text-blue-800 mb-3">{currentLang === 'ar' ? 'الهوية (بالفرنسية)' : 'Identité (Français)'}</h3>
+                  <h3 className="text-sm font-semibold text-blue-800 mb-3">
+                    {currentLang === 'ar' ? 'الهوية (بالفرنسية)' : 'Identité (Français)'}
+                    
+                  </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <InputField label={currentLang === 'ar' ? 'اللقب' : 'Nom'} name="nomFr" value={formData.nomFr} onChange={handleChange} editing={editing} />
-                    <InputField label={currentLang === 'ar' ? 'الاسم' : 'Prénom'} name="prenomFr" value={formData.prenomFr} onChange={handleChange} editing={editing} />
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">{currentLang === 'ar' ? 'اللقب' : 'Nom'}</label>
+                      <p className="text-gray-900 bg-gray-50 px-3 py-2 border rounded-lg text-sm">{formData.nomFr || '—'}</p>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">{currentLang === 'ar' ? 'الاسم' : 'Prénom'}</label>
+                      <p className="text-gray-900 bg-gray-50 px-3 py-2 border rounded-lg text-sm">{formData.prenomFr || '—'}</p>
+                    </div>
                   </div>
                 </div>
 
-                {/* Identité Arabe */}
+                {/* Identité Arabe - NON MODIFIABLE */}
                 <div className="md:col-span-2 bg-green-50/30 p-4 rounded-lg border border-green-100">
-                  <h3 className="text-sm font-semibold text-green-800 mb-3">{currentLang === 'ar' ? 'الهوية (بالعربية)' : 'Identité (Arabe)'}</h3>
+                  <h3 className="text-sm font-semibold text-green-800 mb-3">
+                    {currentLang === 'ar' ? 'الهوية (بالعربية)' : 'Identité (Arabe)'}
+                    
+                  </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <InputField label={currentLang === 'ar' ? 'الاسم العائلي' : 'Nom (AR)'} name="nomAr" value={formData.nomAr} onChange={handleChange} editing={editing} rtl />
-                    <InputField label={currentLang === 'ar' ? 'الاسم الشخصي' : 'Prénom (AR)'} name="prenomAr" value={formData.prenomAr} onChange={handleChange} editing={editing} rtl />
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">{currentLang === 'ar' ? 'الاسم العائلي' : 'Nom (AR)'}</label>
+                      <p className="text-gray-900 bg-gray-50 px-3 py-2 border rounded-lg text-sm text-right">{formData.nomAr || '—'}</p>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">{currentLang === 'ar' ? 'الاسم الشخصي' : 'Prénom (AR)'}</label>
+                      <p className="text-gray-900 bg-gray-50 px-3 py-2 border rounded-lg text-sm text-right">{formData.prenomAr || '—'}</p>
+                    </div>
                   </div>
                 </div>
 
@@ -307,10 +343,19 @@ const Profile = () => {
                 <div className="md:col-span-2 border-t pt-4">
                   <h3 className="text-sm font-semibold text-gray-800 mb-3">{currentLang === 'ar' ? 'معلومات الاتصال' : 'Coordonnées'}</h3>
                 </div>
+                
+                {/* Email - NON MODIFIABLE */}
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">{t('email')}</label>
-                  <p className="text-gray-900 flex items-center gap-2"><Mail className="w-4 h-4 text-gray-400" /> {formData.email}</p>
+                  <p className="text-gray-900 flex items-center gap-2 bg-gray-50 px-3 py-2 border rounded-lg text-sm">
+                    <Mail className="w-4 h-4 text-gray-400" /> {formData.email}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {currentLang === 'ar' ? 'غير قابل للتعديل' : 'Non modifiable'}
+                  </p>
                 </div>
+                
+                {/* Téléphone - MODIFIABLE */}
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">{t('phone')}</label>
                   {editing ? (
@@ -319,10 +364,19 @@ const Profile = () => {
                     <p className="text-gray-900 flex items-center gap-2"><Phone className="w-4 h-4 text-gray-400" /> {formData.telephone || '—'}</p>
                   )}
                 </div>
+                
+                {/* CIN - NON MODIFIABLE */}
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">{t('cin')}</label>
-                  <p className="text-gray-900 flex items-center gap-2"><CreditCard className="w-4 h-4 text-gray-400" /> {formData.cin || '—'}</p>
+                  <p className="text-gray-900 flex items-center gap-2 bg-gray-50 px-3 py-2 border rounded-lg text-sm">
+                    <CreditCard className="w-4 h-4 text-gray-400" /> {formData.cin || '—'}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {currentLang === 'ar' ? 'غير قابل للتعديل' : 'Non modifiable'}
+                  </p>
                 </div>
+                
+                {/* Situation familiale - MODIFIABLE */}
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">{t('marital_status')}</label>
                   {editing ? (
@@ -365,7 +419,7 @@ const Profile = () => {
                     <p className="text-gray-900 flex items-center gap-2"><MapPin className="w-4 h-4 text-gray-400" /> {formData.lieuNaissanceAr || '—'}</p>
                   )}
                 </div>
-                {/* ✅ Profession - Modifiable */}
+                {/* Profession - MODIFIABLE */}
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">{t('profession_fr')}</label>
                   {editing ? (
@@ -382,7 +436,7 @@ const Profile = () => {
                     <p className="text-gray-900 flex items-center gap-2"><Briefcase className="w-4 h-4 text-gray-400" /> {formData.professionAr || '—'}</p>
                   )}
                 </div>
-                {/* ✅ Adresse - Modifiable */}
+                {/* Adresse - MODIFIABLE */}
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">{t('address_fr')}</label>
                   {editing ? (
@@ -480,7 +534,7 @@ const Profile = () => {
   );
 };
 
-// Composant InputField réutilisable
+// Composant InputField réutilisable - CONSERVÉ POUR LES CHAMPS MODIFIABLES
 const InputField = ({ label, name, value, onChange, editing, rtl = false }) => (
   <div>
     <label className="block text-xs text-gray-500 mb-1">{label}</label>
