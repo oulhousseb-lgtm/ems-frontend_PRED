@@ -11,7 +11,7 @@ import {
   Users, FileText, Settings, TrendingUp, Shield, LogOut, LayoutDashboard,
   Activity, Database, Clock, CheckCircle,
   BarChart3, RefreshCw, Eye,
-  Calendar, FileSearch, ServerCrash
+  Calendar, FileSearch, ServerCrash, User
 } from 'lucide-react';
 import LanguageSwitcher from '../Common/LanguageSwitcher';
 import { adminAPI, greffierAPI } from '../../services/api';
@@ -328,9 +328,10 @@ const AdminDashboard = () => {
               <TrendingUp className="w-5 h-5" />
               <span>{currentLang === 'ar' ? 'الإحصائيات' : 'Statistiques'}</span>
             </Link>
-            <Link to="/admin/configuration" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-              <Settings className="w-5 h-5" />
-              <span>{currentLang === 'ar' ? 'الإعدادات' : 'Configuration'}</span>
+            
+             <Link to="/admin/profile" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors border-t border-gray-100 mt-2 pt-3">
+              <User className="w-5 h-5" />
+              <span>{currentLang === 'ar' ? 'الملف الشخصي' : 'Mon profil'}</span>
             </Link>
           </nav>
 

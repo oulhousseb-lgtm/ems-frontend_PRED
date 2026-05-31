@@ -1,7 +1,7 @@
 // ============================================================
 // FICHIER : src/components/Admin/AuditLogs.jsx
 // DESCRIPTION : Journaux d'audit - Design Premium avec Timeline
-// MODIFIÉ : Suppression bouton CSV + bouton Refresh
+// MODIFIÉ : Ajout suppression logs + filtre par âge
 // ============================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -13,7 +13,7 @@ import {
   Search, Eye, RefreshCw, AlertCircle, FileSearch, Activity,
   Clock, X, UserCheck, UserX, Key, Edit, Trash2, CheckCircle, 
   XCircle, Zap, ChevronLeft,
-  ChevronRight, BarChart3
+  ChevronRight, BarChart3, AlertTriangle
 } from 'lucide-react';
 import LanguageSwitcher from '../Common/LanguageSwitcher';
 import { adminAPI } from '../../services/api';
@@ -36,12 +36,20 @@ const AuditLogs = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [actionFilter, setActionFilter] = useState('ALL');
   const [dateFilter, setDateFilter] = useState('ALL');
+  const [ageFilter, setAgeFilter] = useState('ALL'); // ✅ Nouveau filtre par âge
   const [selectedLog, setSelectedLog] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [sortOrder, setSortOrder] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState('timeline');
+
+  // ✅ États pour la suppression
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteMode, setDeleteMode] = useState('all');
+  const [deleteDays, setDeleteDays] = useState(30);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
 
   useEffect(() => { loadLogs(); }, []);
   useEffect(() => {
@@ -78,6 +86,28 @@ const AuditLogs = () => {
 
   const handleLogout = () => { logout(); toast.success('Déconnexion'); navigate('/login'); };
 
+  // ✅ Gestionnaire de suppression
+  const handleDeleteLogs = async () => {
+    if (deleteConfirmation !== 'SUPPRIMER') return;
+    setDeleting(true);
+    try {
+      if (deleteMode === 'all') {
+        await adminAPI.deleteAllAuditLogs();
+        toast.success(currentLang === 'ar' ? 'تم حذف جميع السجلات' : 'Tous les logs supprimés');
+      } else {
+        await adminAPI.deleteOldAuditLogs(deleteDays);
+        toast.success(currentLang === 'ar' ? `تم حذف السجلات الأقدم من ${deleteDays} يوم` : `Logs de +${deleteDays} jours supprimés`);
+      }
+      setShowDeleteModal(false);
+      setDeleteConfirmation('');
+      loadLogs();
+    } catch (error) {
+      toast.error(currentLang === 'ar' ? 'خطأ في الحذف' : 'Erreur lors de la suppression');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   // ============================================================
   // DONNÉES ET CONFIGURATION
   // ============================================================
@@ -96,6 +126,18 @@ const AuditLogs = () => {
     ACTIVATE_USER: { label: { fr: 'Activation compte', ar: 'تنشيط حساب' }, color: 'cyan', icon: CheckCircle },
     DEACTIVATE_USER: { label: { fr: 'Désactivation compte', ar: 'تعطيل حساب' }, color: 'orange', icon: XCircle },
   };
+
+  // ✅ Options de filtre par âge
+  const ageFilterOptions = [
+    { value: 'ALL', labelFr: 'Toutes', labelAr: 'الكل' },
+    { value: '1', labelFr: 'Dernière heure', labelAr: 'آخر ساعة' },
+    { value: '6', labelFr: '6 heures', labelAr: '٦ ساعات' },
+    { value: '24', labelFr: '24 heures', labelAr: '٢٤ ساعة' },
+    { value: '72', labelFr: '3 jours', labelAr: '٣ أيام' },
+    { value: '168', labelFr: '7 jours', labelAr: '٧ أيام' },
+    { value: '720', labelFr: '30 jours', labelAr: '٣٠ يوم' },
+    { value: '2160', labelFr: '90 jours', labelAr: '٩٠ يوم' },
+  ];
 
   const colorMap = {
     blue: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', dot: 'bg-blue-500' },
@@ -147,14 +189,22 @@ const AuditLogs = () => {
     return 'OLDER';
   };
 
+  // ✅ Vérification du filtre par âge
+  const matchesAgeFilter = (dateStr) => {
+    if (ageFilter === 'ALL') return true;
+    const diffH = (new Date() - new Date(dateStr)) / 3600000;
+    return diffH <= parseInt(ageFilter);
+  };
+
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
       const term = searchTerm.toLowerCase();
       return (!term || (log.description||'').toLowerCase().includes(term) || (log.utilisateur||'').toLowerCase().includes(term)) &&
         (actionFilter === 'ALL' || log.action === actionFilter) &&
-        (dateFilter === 'ALL' || getDateCategory(log.date) === dateFilter);
+        (dateFilter === 'ALL' || getDateCategory(log.date) === dateFilter) &&
+        matchesAgeFilter(log.date); // ✅ Filtre par âge
     });
-  }, [logs, searchTerm, actionFilter, dateFilter]);
+  }, [logs, searchTerm, actionFilter, dateFilter, ageFilter]);
 
   const sortedLogs = useMemo(() => {
     return [...filteredLogs].sort((a, b) => sortOrder === 'desc' ? new Date(b.date||0) - new Date(a.date||0) : new Date(a.date||0) - new Date(b.date||0));
@@ -237,7 +287,7 @@ const AuditLogs = () => {
               { to: '/admin/types-recours', icon: FileSearch, label: { fr: 'Types de recours', ar: 'أنواع الطعون' } },
               { to: '/admin/audit-logs', icon: Database, label: { fr: 'Audit logs', ar: 'سجل التدقيق' }, active: true },
               { to: '/admin/statistics', icon: TrendingUp, label: { fr: 'Statistiques', ar: 'الإحصائيات' } },
-              { to: '/admin/configuration', icon: Settings, label: { fr: 'Configuration', ar: 'الإعدادات' } },
+              
             ].map(item => (
               <Link key={item.to} to={item.to}
                 className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-all ${
@@ -262,28 +312,48 @@ const AuditLogs = () => {
         {/* CONTENU PRINCIPAL */}
         <main className="flex-1 p-6">
           <div className="max-w-6xl mx-auto">
-            {/* En-tête + toggle vue */}
+            {/* ✅ En-tête + toggle vue + boutons suppression */}
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">{currentLang === 'ar' ? 'سجل التدقيق' : 'Journaux d\'audit'}</h1>
-                <p className="text-sm text-gray-500 mt-1">{stats.total} {currentLang === 'ar' ? 'نشاط' : 'activités'} • {currentLang === 'ar' ? 'آخر تحديث' : 'Mis à jour'} {new Date().toLocaleTimeString(currentLang==='ar'?'ar-MA':'fr-FR')}</p>
+                <p className="text-sm text-gray-500 mt-1">{stats.total} {currentLang === 'ar' ? 'نشاط' : 'activités'} • {filteredLogs.length} {currentLang === 'ar' ? 'معروض' : 'affichés'}</p>
               </div>
-              <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
-                {[
-                  { key: 'timeline', icon: Clock, label: currentLang==='ar'?'الخط الزمني':'Timeline' },
-                  { key: 'table', icon: BarChart3, label: currentLang==='ar'?'جدول':'Tableau' },
-                ].map(mode => (
-                  <button key={mode.key} onClick={() => setViewMode(mode.key)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                      viewMode === mode.key ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                    }`}>
-                    <mode.icon className="w-3.5 h-3.5" />{mode.label}
-                  </button>
-                ))}
+              <div className="flex items-center gap-2">
+                {/* Toggle vue */}
+                <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+                  {[
+                    { key: 'timeline', icon: Clock, label: currentLang==='ar'?'الخط الزمني':'Timeline' },
+                    { key: 'table', icon: BarChart3, label: currentLang==='ar'?'جدول':'Tableau' },
+                  ].map(mode => (
+                    <button key={mode.key} onClick={() => setViewMode(mode.key)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                        viewMode === mode.key ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                      }`}>
+                      <mode.icon className="w-3.5 h-3.5" />{mode.label}
+                    </button>
+                  ))}
+                </div>
+                
+                {/* ✅ Bouton supprimer tout */}
+                <button
+                  onClick={() => { setDeleteMode('all'); setDeleteConfirmation(''); setShowDeleteModal(true); }}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-red-50 text-red-700 border border-red-200 rounded-lg text-sm font-medium hover:bg-red-100"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span className="hidden sm:inline">{currentLang === 'ar' ? 'حذف الكل' : 'Tout supprimer'}</span>
+                </button>
+                {/* ✅ Bouton supprimer vieux */}
+                <button
+                  onClick={() => { setDeleteMode('old'); setDeleteDays(30); setDeleteConfirmation(''); setShowDeleteModal(true); }}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-orange-50 text-orange-700 border border-orange-200 rounded-lg text-sm font-medium hover:bg-orange-100"
+                >
+                  <Clock className="w-4 h-4" />
+                  <span className="hidden sm:inline">{currentLang === 'ar' ? 'حذف القديم' : 'Vieux logs'}</span>
+                </button>
               </div>
             </div>
 
-            {/* Filtres */}
+            {/* ✅ Filtres avec âge */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex-1 min-w-[200px]">
@@ -292,6 +362,8 @@ const AuditLogs = () => {
                     placeholder={currentLang === 'ar' ? 'بحث سريع...' : 'Recherche rapide...'}
                     className={`w-full ${isRTL?'pr-9 pl-4':'pl-9 pr-4'} py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-300`} />
                 </div>
+                
+                {/* Filtres date rapide */}
                 {['TODAY','YESTERDAY','WEEK'].map(d => (
                   <button key={d} onClick={() => { setDateFilter(dateFilter===d?'ALL':d); setCurrentPage(1); }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
@@ -300,12 +372,26 @@ const AuditLogs = () => {
                     {d==='TODAY'?(currentLang==='ar'?'اليوم':'Aujourd\'hui'):d==='YESTERDAY'?(currentLang==='ar'?'أمس':'Hier'):(currentLang==='ar'?'الأسبوع':'Semaine')}
                   </button>
                 ))}
+                
+                {/* ✅ Filtre par âge (heures) */}
+                <select value={ageFilter} onChange={e => { setAgeFilter(e.target.value); setCurrentPage(1); }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-50 border-0 text-gray-600">
+                  {ageFilterOptions.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {currentLang === 'ar' ? opt.labelAr : opt.labelFr}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Filtre action */}
                 <select value={actionFilter} onChange={e => { setActionFilter(e.target.value); setCurrentPage(1); }}
                   className="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-50 border-0 text-gray-600">
                   <option value="ALL">{currentLang==='ar'?'كل الإجراءات':'Toutes les actions'}</option>
                   {uniqueActions.map(a => <option key={a} value={a}>{getActionLabel(a)}</option>)}
                 </select>
-                <button onClick={() => { setSearchTerm(''); setActionFilter('ALL'); setDateFilter('ALL'); setCurrentPage(1); }}
+
+                {/* Reset filtres */}
+                <button onClick={() => { setSearchTerm(''); setActionFilter('ALL'); setDateFilter('ALL'); setAgeFilter('ALL'); setCurrentPage(1); }}
                   className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg"><X className="w-4 h-4" /></button>
               </div>
             </div>
@@ -435,6 +521,97 @@ const AuditLogs = () => {
             </div>
             <div className="p-4 bg-gray-50 flex justify-end">
               <button onClick={() => { setShowDetailModal(false); setSelectedLog(null); }} className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800">{currentLang==='ar'?'إغلاق':'Fermer'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ✅ MODAL SUPPRESSION LOGS */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <AlertTriangle className="w-8 h-8 text-red-600" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">
+                {currentLang === 'ar' ? 'تأكيد حذف السجلات' : 'Confirmation de suppression'}
+              </h3>
+              <p className="text-gray-600 text-sm">
+                {deleteMode === 'all' 
+                  ? (currentLang === 'ar' 
+                      ? `سيتم حذف جميع سجلات التدقيق (${stats.total} سجل) بشكل نهائي. لا يمكن التراجع.`
+                      : `Tous les journaux (${stats.total} logs) seront supprimés définitivement. Action irréversible.`)
+                  : (currentLang === 'ar'
+                      ? `سيتم حذف السجلات الأقدم من ${deleteDays} يوماً.`
+                      : `Les logs de plus de ${deleteDays} jours seront supprimés.`)
+                }
+              </p>
+            </div>
+
+            {deleteMode === 'old' && (
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {currentLang === 'ar' ? 'عمر السجلات (بالأيام)' : 'Âge des logs (jours)'}
+                </label>
+                <select
+                  value={deleteDays}
+                  onChange={(e) => setDeleteDays(Number(e.target.value))}
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm"
+                >
+                  <option value={7}>7 {currentLang === 'ar' ? 'أيام' : 'jours'}</option>
+                  <option value={15}>15 {currentLang === 'ar' ? 'يوم' : 'jours'}</option>
+                  <option value={30}>30 {currentLang === 'ar' ? 'يوم' : 'jours'}</option>
+                  <option value={60}>60 {currentLang === 'ar' ? 'يوم' : 'jours'}</option>
+                  <option value={90}>90 {currentLang === 'ar' ? 'يوم' : 'jours'}</option>
+                  <option value={180}>180 {currentLang === 'ar' ? 'يوم' : 'jours'}</option>
+                  <option value={365}>1 {currentLang === 'ar' ? 'سنة' : 'an'}</option>
+                </select>
+              </div>
+            )}
+
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+              <p className="text-sm text-red-800 font-medium mb-2">
+                {currentLang === 'ar' 
+                  ? 'اكتب "SUPPRIMER" للتأكيد:'
+                  : 'Tapez "SUPPRIMER" pour confirmer :'
+                }
+              </p>
+              <input
+                type="text"
+                value={deleteConfirmation}
+                onChange={(e) => setDeleteConfirmation(e.target.value)}
+                placeholder="SUPPRIMER"
+                className="w-full px-4 py-2.5 border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm"
+                autoFocus
+              />
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => { setShowDeleteModal(false); setDeleteConfirmation(''); }}
+                disabled={deleting}
+                className="px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 text-sm font-medium disabled:opacity-50"
+              >
+                {currentLang === 'ar' ? 'إلغاء' : 'Annuler'}
+              </button>
+              <button
+                onClick={handleDeleteLogs}
+                disabled={deleting || deleteConfirmation !== 'SUPPRIMER'}
+                className="px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {deleting ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                    {currentLang === 'ar' ? 'جاري الحذف...' : 'Suppression...'}
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    {currentLang === 'ar' ? 'تأكيد الحذف النهائي' : 'Confirmer la suppression'}
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

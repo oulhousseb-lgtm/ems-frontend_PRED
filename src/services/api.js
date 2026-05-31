@@ -190,6 +190,8 @@ export const adminAPI = {
   getAuditLogsByAction: (action) => api.get(`/admin/audit-logs/action/${action}`),
   getConfigurations: () => api.get('/admin/configurations'),
   updateConfiguration: (cle, valeur) => api.put(`/admin/configurations/${cle}`, { valeur }),
+  deleteAllAuditLogs: () => api.delete('/admin/audit-logs/all'),
+  deleteOldAuditLogs: (days) => api.delete(`/admin/audit-logs/older-than/${days}`),
 };
 
 export const greffierAPI = {
@@ -214,6 +216,7 @@ export const greffierAPI = {
   testGetDemandesByRecours: (recoursId) => api.get(`/greffier/demandes/test-by-recours/${recoursId}`),
   debugDemandes: () => api.get('/greffier/demandes/debug'),
   deleteDemande: (id) => api.delete(`/greffier/demandes/${id}`),
+  deleteRecours: (id) => api.delete(`/greffier/recours/${id}`),
 };
 
 export const getErrorMessage = (error, locale = 'fr') => {

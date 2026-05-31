@@ -50,59 +50,72 @@ const DemandesPieces = () => {
     }
   }, [recoursIdFromUrl, recoursNumeroFromUrl]);
 
-  const loadAll = async () => {
+const loadAll = async () => {
+  try {
+    setLoading(true);
+    setError(null);
+    
     try {
-      setLoading(true);
-      setError(null);
+      const demandesRes = await greffierAPI.getAllDemandesList();
       
-      try {
-        const demandesRes = await greffierAPI.getAllDemandesList();
+      console.log('=== DEBUG COMPLET ===');
+      console.log('Type de données:', typeof demandesRes.data);
+      console.log('Est un tableau:', Array.isArray(demandesRes.data));
+      console.log('Longueur:', demandesRes.data?.length);
+      console.log('Structure complète:', JSON.stringify(demandesRes.data, null, 2));
+      
+      if (demandesRes.data && Array.isArray(demandesRes.data) && demandesRes.data.length > 0) {
+        // ✅ Afficher les clés du premier élément
+        console.log('Clés du premier élément:', Object.keys(demandesRes.data[0]));
+        console.log('Premier élément complet:', demandesRes.data[0]);
         
-        console.log('Résultat API:', demandesRes.data);
-        
-        if (demandesRes.data && Array.isArray(demandesRes.data)) {
-          const formattedDemandes = demandesRes.data.map(d => ({
+        const formattedDemandes = demandesRes.data.map(d => {
+          console.log('Traitement élément:', d);
+          return {
             id: d.id,
-            recoursId: d.recoursId,
-            recoursNumero: d.recoursNumero || `Recours #${d.recoursId}`,
-            messageFr: d.messageFr || d.message,
-            messageAr: d.messageAr || d.message,
+            recoursId: d.recoursId || d.recours_id,
+            recoursNumero: d.recoursNumero || d.recours_numero || d.numeroRecours || `Recours #${d.recoursId || d.id}`,
+            messageFr: d.messageFr || d.message_fr || d.message,
+            messageAr: d.messageAr || d.message_ar || d.message,
             statut: d.statut || 'EN_ATTENTE',
-            delaiJour: d.delaiJour || 15,
-            dateEnvoi: d.dateEnvoi,
-            dateExpiration: d.dateExpiration,
+            delaiJour: d.delaiJour || d.delai_jour || 15,
+            dateEnvoi: d.dateEnvoi || d.date_envoi,
+            dateExpiration: d.dateExpiration || d.date_expiration,
             joursRestants: d.joursRestants || 0,
-            estExpiree: d.estExpiree || false
-          }));
-          
-          setDemandes(formattedDemandes);
-        } else {
-          setDemandes([]);
-        }
-      } catch (e) {
-        console.error('Erreur chargement demandes:', e);
-        setError(e.response?.data?.message || 'Erreur de chargement');
+            estExpiree: d.estExpiree || d.est_expiree || false
+          };
+        });
+        
+        console.log('Données formatées:', formattedDemandes);
+        setDemandes(formattedDemandes);
+      } else {
+        console.log('Aucune donnée valide reçue');
         setDemandes([]);
       }
-      
-      try {
-        const recoursRes = await greffierAPI.getAllRecours();
-        if (recoursRes.data) {
-          let recours = Array.isArray(recoursRes.data) ? recoursRes.data : recoursRes.data.content || [];
-          setRecoursList(recours);
-        }
-      } catch (e) {
-        console.log('Liste recours non disponible');
-      }
-      
     } catch (e) {
-      console.error('Erreur chargement:', e);
-      setError('Impossible de charger les données');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      console.error('Erreur chargement demandes:', e);
+      setError(e.response?.data?.message || 'Erreur de chargement');
+      setDemandes([]);
     }
-  };
+    
+    try {
+      const recoursRes = await greffierAPI.getAllRecours();
+      if (recoursRes.data) {
+        let recours = Array.isArray(recoursRes.data) ? recoursRes.data : recoursRes.data.content || [];
+        setRecoursList(recours);
+      }
+    } catch (e) {
+      console.log('Liste recours non disponible');
+    }
+    
+  } catch (e) {
+    console.error('Erreur chargement:', e);
+    setError('Impossible de charger les données');
+  } finally {
+    setLoading(false);
+    setRefreshing(false);
+  }
+};
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -250,6 +263,10 @@ const DemandesPieces = () => {
             <Link to="/greffier/recours" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg"><FileText className="w-5 h-5" /><span>{currentLang === 'ar' ? 'جميع الطلبات' : 'Toutes les requêtes'}</span></Link>
             <Link to="/greffier/demandes" className="flex items-center gap-3 px-4 py-3 bg-primary/10 text-primary rounded-lg font-medium"><Bell className="w-5 h-5" /><span>{currentLang === 'ar' ? 'طلبات الوثائق' : 'Demandes de pièces'}</span></Link>
             <Link to="/greffier/statistiques" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg"><TrendingUp className="w-5 h-5" /><span>{currentLang === 'ar' ? 'إحصائيات' : 'Statistiques'}</span></Link>
+            <Link to="/greffier/profile" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg border-t border-gray-100 mt-2 pt-3">
+              <User className="w-5 h-5" />
+              <span>{currentLang === 'ar' ? 'الملف الشخصي' : 'Mon profil'}</span>
+            </Link>
           </nav>
         </aside>
 

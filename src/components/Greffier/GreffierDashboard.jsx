@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   FileText, Clock, CheckCircle, AlertCircle,
   LogOut, LayoutDashboard, TrendingUp,
-  FolderOpen, Send
+  FolderOpen, Send, User
 } from 'lucide-react';
 import LanguageSwitcher from '../Common/LanguageSwitcher';
 import { greffierAPI } from '../../services/api';
@@ -144,6 +144,10 @@ const GreffierDashboard = () => {
             </Link>
             <Link to="/greffier/statistiques" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg">
               <TrendingUp className="w-5 h-5" /><span>{currentLang === 'ar' ? 'إحصائيات' : 'Statistiques'}</span>
+            </Link>
+            <Link to="/greffier/profile" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg border-t border-gray-100 mt-2 pt-3">
+              <User className="w-5 h-5" />
+              <span>{currentLang === 'ar' ? 'الملف الشخصي' : 'Mon profil'}</span>
             </Link>
           </nav>
         </aside>

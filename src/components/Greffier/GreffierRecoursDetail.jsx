@@ -1,6 +1,6 @@
 // ============================================================
 // FICHIER : src/components/Greffier/GreffierRecoursDetail.jsx
-// CORRIGÉ : Search dans imports + تبسيط
+// CORRIGÉ : Search dans imports + تبسيط + Ajout suppression
 // ============================================================
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
@@ -11,7 +11,8 @@ import {
   ArrowLeft, Download, Calendar, Hash, Eye,
   Clock, CheckCircle, Users, FileIcon, ChevronRight,
   TrendingUp, Edit, Save, Send, Upload, X, Search, FolderOpen, XCircle,
-  MapPin, Briefcase, Phone, Shield, BookOpen, Gavel, UserCheck, UserX
+  MapPin, Briefcase, Phone, Shield, BookOpen, Gavel, UserCheck, UserX,
+  Trash2, AlertTriangle, MessageSquare
 } from 'lucide-react';
 import LanguageSwitcher from '../Common/LanguageSwitcher';
 import { greffierAPI, recoursAPI } from '../../services/api';
@@ -40,6 +41,7 @@ const GreffierRecoursDetail = () => {
   const [showDemandeModal, setShowDemandeModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showDecisionModal, setShowDecisionModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [newStatus, setNewStatus] = useState('');
   const [statusComment, setStatusComment] = useState('');
   const [dateAudience, setDateAudience] = useState('');
@@ -63,6 +65,11 @@ const GreffierRecoursDetail = () => {
   const [representantMinistere, setRepresentantMinistere] = useState('');
   const [greffierAudience, setGreffierAudience] = useState('');
   const [savingDecision, setSavingDecision] = useState(false);
+
+  // Suppression
+  const [deleting, setDeleting] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => { loadRecoursDetail(); }, [id]);
 
@@ -131,19 +138,16 @@ const handleSaveDecision = async () => {
         const fullDecisionFr = `[${typeDecision}]\n\n${decisionFr}`;
         const fullDecisionAr = `[${currentLang === 'ar' ? getTypeDecisionLabel(typeDecision) : typeDecision}]\n\n${decisionAr || decisionFr}`;
         
-        // ✅ الحل: أرسل القرار في commentaireFr/commentaireAr AND في decisionFinaleFr/decisionFinaleAr
         await greffierAPI.changerStatut(id, {
             nouveauStatut: 'JUGE',
             commentaireFr: fullDecisionFr,
             commentaireAr: fullDecisionAr,
             dateAudience: dateAudience || null,
-            // ✅ إضافة أعضاء الهيئة القضائية
             presidentNom: presidentNom,
             membre1Nom: membre1Nom,
             membre2Nom: membre2Nom,
             representantMinistere: representantMinistere,
             greffierAudience: greffierAudience,
-            // ✅✅✅ أضف هذه الحقول لحفظ القرار في جدول recours ✅✅✅
             decisionFinaleFr: fullDecisionFr,
             decisionFinaleAr: fullDecisionAr
         });
@@ -157,6 +161,37 @@ const handleSaveDecision = async () => {
         setSavingDecision(false); 
     }
 };
+
+  const handleDeleteRecours = async () => {
+    if (deleteConfirmation !== recours?.numeroRecours) {
+      setDeleteError(currentLang === 'ar' 
+        ? 'رقم الطعن غير متطابق' 
+        : 'Le numéro de recours ne correspond pas');
+      return;
+    }
+
+    setDeleting(true);
+    setDeleteError('');
+
+    try {
+      await greffierAPI.deleteRecours(id);
+      navigate('/greffier/recours', { 
+        state: { 
+          message: currentLang === 'ar' 
+            ? `تم حذف الطعن ${recours?.numeroRecours} بنجاح` 
+            : `Recours ${recours?.numeroRecours} supprimé avec succès`,
+          type: 'success'
+        } 
+      });
+    } catch (error) {
+      console.error('Erreur suppression:', error);
+      setDeleteError(currentLang === 'ar'
+        ? 'حدث خطأ أثناء الحذف'
+        : 'Erreur lors de la suppression');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const statutSteps = [
     { key: 'BROUILLON', labelFr: 'Brouillon', labelAr: 'مسودة', icon: FileText },
@@ -192,12 +227,7 @@ const handleSaveDecision = async () => {
   const currentStepIndex = getCurrentStepIndex();
 
   // Helper pour afficher les infos d'une partie
-  // ============================================================
-// REMPLACER la fonction renderPartieCard par cette version complète
-// ============================================================
-
   const renderPartieCard = (p, typePartie) => {
-    // Déterminer les couleurs selon le type de partie
     const styles = {
       appelant: { bg: 'bg-blue-50', border: 'border-blue-100', text: 'text-blue-600', title: 'text-blue-800' },
       accuse:   { bg: 'bg-red-50', border: 'border-red-100', text: 'text-red-600', title: 'text-red-800' },
@@ -208,7 +238,6 @@ const handleSaveDecision = async () => {
 
     return (
       <div className={`bg-white rounded-lg p-4 border ${s.border}`}>
-        {/* Nom complet */}
         <p className="font-semibold text-gray-900 text-base">
           {currentLang === 'ar' 
             ? `${p.prenomAr || p.prenomFr} ${p.nomAr || p.nomFr}`
@@ -216,128 +245,95 @@ const handleSaveDecision = async () => {
           }
         </p>
         
-        {/* Grille d'informations */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-2 mt-3 text-xs text-gray-600">
-          
-          {/* CIN */}
           {p.cin && (
             <span className="flex items-center gap-1.5">
               <Shield className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span><span className="text-gray-400">CIN:</span> {p.cin}</span>
             </span>
           )}
-          
-          {/* Date de naissance */}
           {p.dateNaissance && (
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span>{formatDate(p.dateNaissance)}</span>
             </span>
           )}
-          
-          {/* Âge / Majeur/Mineur */}
           <span className="flex items-center gap-1.5">
             <UserCheck className="w-3 h-3 text-gray-400 flex-shrink-0" />
             <span>{p.estMajeur !== false ? (currentLang === 'ar' ? 'بالغ' : 'Majeur') : (currentLang === 'ar' ? 'قاصر' : 'Mineur')}</span>
           </span>
-          
-          {/* Genre */}
           {p.genre && (
             <span className="flex items-center gap-1.5">
               <Users className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span>{p.genre === 'HOMME' ? (currentLang === 'ar' ? 'ذكر' : 'Homme') : (currentLang === 'ar' ? 'أنثى' : 'Femme')}</span>
             </span>
           )}
-          
-          {/* Lieu de naissance */}
           {p.lieuNaissanceFr && (
             <span className="flex items-center gap-1.5 col-span-2">
               <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span>{currentLang === 'ar' ? (p.lieuNaissanceAr || p.lieuNaissanceFr) : p.lieuNaissanceFr}</span>
             </span>
           )}
-          
-          {/* Situation familiale */}
           {p.situationFamiliale && (
             <span className="flex items-center gap-1.5">
               <Users className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span>{p.situationFamiliale}</span>
             </span>
           )}
-          
-          {/* Profession */}
           {p.professionFr && (
             <span className="flex items-center gap-1.5 col-span-2">
               <Briefcase className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span>{currentLang === 'ar' ? (p.professionAr || p.professionFr) : p.professionFr}</span>
             </span>
           )}
-          
-          {/* Adresse */}
           {p.adresseFr && (
             <span className="flex items-center gap-1.5 col-span-2 md:col-span-3">
               <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span>{currentLang === 'ar' ? (p.adresseAr || p.adresseFr) : p.adresseFr}</span>
             </span>
           )}
-          
-          {/* Qualité (pour appelant) */}
           {p.qualiteFr && (
             <span className="flex items-center gap-1.5 col-span-2">
               <UserCheck className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span className={`font-medium ${s.text}`}>{currentLang === 'ar' ? (p.qualiteAr || p.qualiteFr) : p.qualiteFr}</span>
             </span>
           )}
-          
-          {/* Situation pénale (pour accusé) */}
           {p.situationPenale && (
             <span className="flex items-center gap-1.5">
               <AlertCircle className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span className="font-medium">{p.situationPenale}</span>
             </span>
           )}
-          
-          {/* Lieu de détention (pour accusé) */}
           {p.lieuDetention && (
             <span className="flex items-center gap-1.5 col-span-2">
               <MapPin className="w-3 h-3 text-red-400 flex-shrink-0" />
               <span className="text-red-600">{p.lieuDetention}</span>
             </span>
           )}
-          
-          {/* Qualification (pour accusé) */}
           {p.qualificationFr && (
             <span className={`flex items-center gap-1.5 col-span-2 md:col-span-3 font-medium ${s.text}`}>
               <BookOpen className="w-3 h-3 flex-shrink-0" />
               <span>{currentLang === 'ar' ? (p.qualificationAr || p.qualificationFr) : p.qualificationFr}</span>
             </span>
           )}
-          
-          {/* Nature du préjudice (pour victime) */}
           {p.naturePrejudice && (
             <span className="flex items-center gap-1.5">
               <AlertCircle className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span className="font-medium">{p.naturePrejudice}</span>
             </span>
           )}
-          
-          {/* Description du préjudice (pour victime) */}
           {p.descriptionPrejudiceFr && (
             <span className="flex items-start gap-1.5 col-span-2 md:col-span-3">
               <FileText className="w-3 h-3 text-gray-400 flex-shrink-0 mt-0.5" />
               <span>{currentLang === 'ar' ? (p.descriptionPrejudiceAr || p.descriptionPrejudiceFr) : p.descriptionPrejudiceFr}</span>
             </span>
           )}
-          
-          {/* Téléphone (pour témoin) */}
           {p.telephone && (
             <span className="flex items-center gap-1.5">
               <Phone className="w-3 h-3 text-gray-400 flex-shrink-0" />
               <span>{p.telephone}</span>
             </span>
           )}
-          
-          {/* Témoignage (pour témoin) */}
           {p.temoignageFr && (
             <span className="flex items-start gap-1.5 col-span-2 md:col-span-3">
               <MessageSquare className="w-3 h-3 text-gray-400 flex-shrink-0 mt-0.5" />
@@ -346,7 +342,6 @@ const handleSaveDecision = async () => {
           )}
         </div>
         
-        {/* Informations du tuteur (si mineur) */}
         {p.estMajeur === false && p.tuteurNomFr && (
           <div className={`mt-3 pt-3 border-t ${s.border}`}>
             <p className={`text-xs font-semibold ${s.text} mb-1`}>
@@ -398,6 +393,10 @@ const handleSaveDecision = async () => {
             <Link to="/greffier/recours" className="flex items-center gap-3 px-4 py-3 bg-primary/10 text-primary rounded-lg font-medium"><FileText className="w-5 h-5" /><span>{currentLang === 'ar' ? 'جميع الطلبات' : 'Toutes les requêtes'}</span></Link>
             <Link to="/greffier/demandes" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg"><AlertCircle className="w-5 h-5" /><span>{currentLang === 'ar' ? 'طلبات الوثائق' : 'Demandes de pièces'}</span></Link>
             <Link to="/greffier/statistiques" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg"><TrendingUp className="w-5 h-5" /><span>{currentLang === 'ar' ? 'إحصائيات' : 'Statistiques'}</span></Link>
+            <Link to="/greffier/profile" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg border-t border-gray-100 mt-2 pt-3">
+              <User className="w-5 h-5" />
+              <span>{currentLang === 'ar' ? 'الملف الشخصي' : 'Mon profil'}</span>
+            </Link>
           </nav>
         </aside>
 
@@ -408,7 +407,7 @@ const handleSaveDecision = async () => {
               <span>{currentLang === 'ar' ? 'العودة' : 'Retour'}</span>
             </button>
 
-            {/* BARRE D'ACTIONS */}
+            {/* BARRE D'ACTIONS avec bouton supprimer */}
             <div className="bg-white rounded-xl shadow-sm border p-4 mb-4 flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-gray-700 mr-2">{currentLang === 'ar' ? 'إجراءات' : 'Actions'} :</span>
               <button onClick={() => setShowStatusModal(true)} className="flex items-center gap-1.5 px-3 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-sm font-medium hover:bg-amber-100"><Edit className="w-4 h-4" />{currentLang === 'ar' ? 'الحالة والجلسة' : 'Statut & audience'}</button>
@@ -421,6 +420,10 @@ const handleSaveDecision = async () => {
               </button>
               <button onClick={() => setShowUploadModal(true)} className="flex items-center gap-1.5 px-3 py-2 bg-green-50 text-green-700 border border-green-200 rounded-lg text-sm font-medium hover:bg-green-100"><Upload className="w-4 h-4" />{currentLang === 'ar' ? 'رفع وثيقة' : 'Uploader'}</button>
               <button onClick={() => setShowDecisionModal(true)} className="flex items-center gap-1.5 px-3 py-2 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg text-sm font-medium hover:bg-purple-100"><Gavel className="w-4 h-4" />{currentLang === 'ar' ? 'إصدار القرار' : 'Rendre décision'}</button>
+              <button onClick={() => { setDeleteConfirmation(''); setDeleteError(''); setShowDeleteModal(true); }} className="flex items-center gap-1.5 px-3 py-2 bg-red-50 text-red-700 border border-red-200 rounded-lg text-sm font-medium hover:bg-red-100 ml-auto">
+                <Trash2 className="w-4 h-4" />
+                {currentLang === 'ar' ? 'حذف الطعن' : 'Supprimer'}
+              </button>
             </div>
 
             {/* En-tête */}
@@ -504,7 +507,7 @@ const handleSaveDecision = async () => {
                   </div>
                 )}
 
-                {/* ✅ PARTIES - TOUTES LES INFOS */}
+                {/* PARTIES - TOUTES LES INFOS */}
                 {activeTab === 'parties' && (
                 <div className="space-y-6">
                   {/* APPELANTS */}
@@ -634,7 +637,7 @@ const handleSaveDecision = async () => {
         </main>
       </div>
 
-      {/* MODALS */}
+      {/* MODAL STATUT */}
       {showStatusModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-5">
@@ -652,6 +655,7 @@ const handleSaveDecision = async () => {
         </div>
       )}
 
+      {/* MODAL DEMANDE PIÈCES */}
       {showDemandeModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl shadow-xl max-w-lg w-full mx-4 p-5">
@@ -669,6 +673,7 @@ const handleSaveDecision = async () => {
         </div>
       )}
 
+      {/* MODAL UPLOAD */}
       {showUploadModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-5 text-center">
@@ -685,7 +690,7 @@ const handleSaveDecision = async () => {
         </div>
       )}
 
-      {/* ✅ MODAL DÉCISION */}
+      {/* MODAL DÉCISION */}
       {showDecisionModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
@@ -701,7 +706,6 @@ const handleSaveDecision = async () => {
                 <input type="date" value={dateJugement} onChange={e => setDateJugement(e.target.value)} className="w-full px-4 py-2.5 border rounded-lg" required />
               </div>
 
-              {/* ✅ نوع القرار - اختيار من 3 أصناف */}
               <div>
                 <label className="block text-sm font-medium mb-1">{currentLang === 'ar' ? 'نوع القرار' : 'Type de décision'}</label>
                 <div className="grid grid-cols-3 gap-3">
@@ -714,7 +718,6 @@ const handleSaveDecision = async () => {
                 </div>
               </div>
 
-              {/* منطوق القرار */}
               <div>
                 <label className="block text-sm font-medium mb-1">{currentLang === 'ar' ? 'منطوق القرار (بالفرنسية)' : 'Dispositif (Français)'} *</label>
                 <textarea value={decisionFr} onChange={e => setDecisionFr(e.target.value)} rows="6" className="w-full px-4 py-2.5 border rounded-lg" placeholder="Attendu que...&#10;Par ces motifs...&#10;..." required />
@@ -724,7 +727,6 @@ const handleSaveDecision = async () => {
                 <textarea value={decisionAr} onChange={e => setDecisionAr(e.target.value)} rows="6" className="w-full px-4 py-2.5 border rounded-lg text-right" dir="rtl" placeholder="حيث أن...&#10;لهذه الأسباب...&#10;..." />
               </div>
 
-              {/* الهيئة */}
               <div className="bg-gray-50 rounded-lg p-4 border">
                 <h4 className="text-sm font-semibold mb-4"><Users className="w-4 h-4 inline mr-1" />{currentLang === 'ar' ? 'أعضاء الهيئة' : 'Composition'}</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -742,6 +744,84 @@ const handleSaveDecision = async () => {
                 className="px-6 py-2 bg-purple-600 text-white rounded-lg disabled:opacity-50 flex items-center gap-2">
                 {savingDecision ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span> : <CheckCircle className="w-4 h-4" />}
                 {currentLang === 'ar' ? 'إصدار القرار' : 'Rendre la décision'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL CONFIRMATION SUPPRESSION */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-xl max-w-lg w-full mx-4 p-6">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <AlertTriangle className="w-8 h-8 text-red-600" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">
+                {currentLang === 'ar' ? 'تأكيد حذف الطعن' : 'Confirmation de suppression'}
+              </h3>
+              <p className="text-gray-600 text-sm">
+                {currentLang === 'ar' 
+                  ? `أنت على وشك حذف الطعن رقم ${recours?.numeroRecours} بشكل نهائي. لا يمكن التراجع عن هذا الإجراء.`
+                  : `Vous êtes sur le point de supprimer définitivement le recours n° ${recours?.numeroRecours}. Cette action est irréversible.`
+                }
+              </p>
+            </div>
+
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+              <p className="text-sm text-red-800 font-medium mb-2">
+                {currentLang === 'ar' 
+                  ? 'اكتب رقم الطعن للتأكيد:'
+                  : 'Tapez le numéro du recours pour confirmer :'
+                }
+              </p>
+              <p className="text-xs text-red-600 mb-3 font-mono bg-white px-3 py-1.5 rounded border border-red-200">
+                {recours?.numeroRecours}
+              </p>
+              <input
+                type="text"
+                value={deleteConfirmation}
+                onChange={(e) => {
+                  setDeleteConfirmation(e.target.value);
+                  setDeleteError('');
+                }}
+                placeholder={recours?.numeroRecours || ''}
+                className="w-full px-4 py-2.5 border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm"
+                autoFocus
+              />
+              {deleteError && (
+                <p className="text-sm text-red-600 mt-2 flex items-center gap-1">
+                  <XCircle className="w-4 h-4" />
+                  {deleteError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                disabled={deleting}
+                className="px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 text-sm font-medium disabled:opacity-50"
+              >
+                {currentLang === 'ar' ? 'إلغاء' : 'Annuler'}
+              </button>
+              <button
+                onClick={handleDeleteRecours}
+                disabled={deleting || deleteConfirmation !== recours?.numeroRecours}
+                className="px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {deleting ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                    {currentLang === 'ar' ? 'جاري الحذف...' : 'Suppression...'}
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    {currentLang === 'ar' ? 'تأكيد الحذف النهائي' : 'Confirmer la suppression'}
+                  </>
+                )}
               </button>
             </div>
           </div>

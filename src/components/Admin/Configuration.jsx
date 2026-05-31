@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { 
   Shield, Users, FileText, Settings, TrendingUp, Database, LogOut, LayoutDashboard,
-  Save, Key, Mail, Clock, RefreshCw, AlertCircle, FileSearch, CheckCircle, Hash
+  Save, Key, Mail, Clock, RefreshCw, AlertCircle, FileSearch, CheckCircle, Hash, User
 } from 'lucide-react';
 import LanguageSwitcher from '../Common/LanguageSwitcher';
 import { adminAPI } from '../../services/api';
@@ -289,6 +289,10 @@ const Configuration = () => {
             <Link to="/admin/configuration" className="flex items-center gap-3 px-4 py-3 bg-red-50 text-red-700 rounded-lg">
               <Settings className="w-5 h-5" />
               <span className="font-medium">{currentLang === 'ar' ? 'الإعدادات' : 'Configuration'}</span>
+            </Link>
+             <Link to="/admin/profile" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors border-t border-gray-100 mt-2 pt-3">
+              <User className="w-5 h-5" />
+              <span>{currentLang === 'ar' ? 'الملف الشخصي' : 'Mon profil'}</span>
             </Link>
           </nav>
 

@@ -26,6 +26,7 @@ import TypesRecoursList from './components/Admin/TypesRecoursList';
 import AuditLogs from './components/Admin/AuditLogs';
 import Statistics from './components/Admin/Statistics';
 import Configuration from './components/Admin/Configuration';
+import AdminProfile from './components/Admin/AdminProfile';
 
 // Pages Greffier
 import GreffierDashboard from './components/Greffier/GreffierDashboard';
@@ -33,7 +34,7 @@ import AllRecours from './components/Greffier/AllRecours';
 import GreffierRecoursDetail from './components/Greffier/GreffierRecoursDetail';
 import DemandesPieces from './components/Greffier/DemandesPieces';
 import Statistiques from './components/Greffier/Statistiques';
-
+import GreffierProfile from './components/Greffier/GreffierProfile';
 
 // Protection des routes
 import PrivateRoute from './components/Common/PrivateRoute';
@@ -171,7 +172,14 @@ const router = createBrowserRouter([
       </PrivateRoute>
     ),
   },
-
+{
+  path: '/greffier/profile',
+  element: (
+    <PrivateRoute requiredRole="GREFFIER">
+      <GreffierProfile />
+    </PrivateRoute>
+  ),
+},
 
 
   // ============================================================
@@ -225,6 +233,14 @@ const router = createBrowserRouter([
       </PrivateRoute>
     ),
   },
+  {
+  path: '/admin/profile',
+  element: (
+    <PrivateRoute requiredRole="ADMIN">
+      <AdminProfile />
+    </PrivateRoute>
+  ),
+},
 
   // ============================================================
   // PAGE 404 (toujours en dernier)
